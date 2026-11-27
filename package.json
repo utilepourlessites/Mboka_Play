@@ -1,0 +1,21 @@
+{
+  "name": "mboka-play",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --input-type=module -e \"import { RuleTestSuite } from './src/engine/RuleTestSuite.js'; const r = RuleTestSuite.runAll(); if (r.some(x => !x.pass)) process.exit(1); console.log('PASS', r.length + '/' + r.length);\""
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.0"
+  }
+}

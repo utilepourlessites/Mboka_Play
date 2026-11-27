@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import { useMalulo } from '../context/MaluloContext.jsx';
+import { getVariantConfig, listVariants } from '../engine/VariantsCatalog.js';
+import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
+import { GamePreviewModal } from '../components/GamePreviewModal.jsx';
+
+export function HomeScreen() {
+  const { state, actions } = useMalulo();
+  const { profile, settings, onlineReady } = state;
+  const [previewVariant, setPreviewVariant] = useState(null);
+
+  const variants = listVariants();
+  const activeVariant = getVariantConfig(settings.variant || 'classic');
+  const xpInLevel = (profile.xp || 0) % 120;
+  const xpPct = Math.round((xpInLevel / 120) * 100);
+
+  const launchVariant = (v) => {
+    setPreviewVariant(null);
+    actions.updateSetting('variant', v.id);
+    actions.updateSetting('boardType', v.defaultBoard);
+    actions.updateSetting('xRule', v.xRule);
+    actions.startLocalOrAIGame('solo', null, {
+      variant: v.id,
+      boardType: v.defaultBoard,
+      xRule: v.xRule,
+    });
+  };
+
+  return (
+    <Screen label="Accueil MBOKA PLAY">
+      <KubaStrip />
+
+      <div className="hero-header">
+        <div className="heritage-pill">🇨🇬 République du Congo • Les jeux de notre enfance reviennent !</div>
+        <h1 className="hero-title">MBOKA PLAY</h1>
+        <p className="hero-subtitle">Une plateforme. Plusieurs jeux. Des souvenirs à partager.</p>
+      </div>
+
+      <div className="home-main-grid">
+        <div>
+          <div className="hero-window" role="img" aria-label="Cour africaine MBOKA PLAY à Brazzaville">
+            <span className="hero-window-badge">🇨🇬 Brazzaville • Marelle &amp; Jeux Traditionnels</span>
+          </div>
+
+          <div className="profile-mini-bar">
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <strong>{profile.pseudo}</strong>
+                <span className="balance-chip">Niv. {profile.level || 1} ⭐</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                  🏆 {profile.wins || 0} • {profile.bestScore} pts
+                </span>
+              </div>
+              <div className="xp-bar-track" aria-label={`Expérience ${xpPct}%`}>
+                <div className="xp-bar-fill" style={{ width: `${Math.max(8, xpPct)}%` }} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                type="button"
+                className="btn btn-icon"
+                style={{ width: 36, minWidth: 36, height: 36, minHeight: 36, fontSize: '0.95rem' }}
+                title="Changer de fond d'écran"
+                aria-label="Changer de fond d'écran"
+                onClick={() => {
+                  const order = ['mboka', 'brazza', 'terre', 'sable'];
+                  const next = order[(order.indexOf(settings.wallpaper || 'mboka') + 1) % order.length];
+                  actions.updateSetting('wallpaper', next);
+                }}
+              >
+                🖼️
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon"
+                style={{ width: 36, minWidth: 36, height: 36, minHeight: 36, fontSize: '0.95rem' }}
+                title="Activer / Couper la musique"
+                aria-label="Musique"
+                onClick={() => actions.updateSetting('music', !settings.music)}
+              >
+                {settings.music ? '🎵' : '🔇'}
+              </button>
+              <span
+                className={`status-dot ${onlineReady ? 'online' : 'offline'}`}
+                title={onlineReady ? 'En ligne' : 'Mode Invité Local'}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="wood-panel" style={{ paddingTop: '16px', marginTop: '8px' }}>
+          <div className="wood-panel-banner">🎯 Choisissez votre jeu</div>
+          <p style={{ margin: '0 0 8px', fontSize: '0.76rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+            Touchez une carte pour ouvrir la <strong>prévisualisation animée</strong> de son terrain :
+          </p>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '7px',
+              marginBottom: '11px',
+            }}
+          >
+            {variants.map((v) => {
+              const isSelected = (settings.variant || 'classic') === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setPreviewVariant(v)}
+                  style={{
+                    padding: '8px 6px',
+                    borderRadius: '13px',
+                    border: isSelected ? '2.5px solid var(--congo-green)' : '2px solid var(--border-soft)',
+                    background: isSelected ? 'rgba(0, 149, 67, 0.12)' : 'var(--bg-surface)',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '2px',
+                    color: 'var(--text-main)',
+                  }}
+                >
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.82rem', fontWeight: 700 }}>
+                    {v.shortName}
+                  </span>
+                  <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                    {v.cellsCount} cases • {v.defaultBoard}
+                  </span>
+                  <span style={{ fontSize: '0.62rem', color: 'var(--congo-green)', fontWeight: 800 }}>
+                    👁 Aperçu
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="stack" style={{ gap: '9px' }}>
+            <button
+              type="button"
+              className="btn btn-congo-green btn-hero-play"
+              onClick={() => actions.startLocalOrAIGame('solo')}
+            >
+              ▶ JOUER ({activeVariant.shortName} • {settings.renderMode === '2d' ? '2D' : '3D'})
+            </button>
+
+            <div className="grid-2">
+              <button type="button" className="btn btn-congo-blue" onClick={() => actions.navigate('auth')}>
+                🔐 {profile.isGuest ? 'Connexion' : 'Mon Compte'}
+              </button>
+              <button type="button" className="btn btn-congo-orange" onClick={() => actions.navigate('environments')}>
+                🌍 Décors 3D
+              </button>
+            </div>
+
+            <div className="grid-2">
+              <button type="button" className="btn btn-congo-purple" onClick={() => actions.navigate('tutorial')}>
+                📖 Règles du Jeu
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  actions.setSettingsReturnScreen('home');
+                  actions.navigate('settings');
+                }}
+              >
+                ⚙️ Paramètres
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="tile-grid">
+        <button type="button" className="game-tile" onClick={() => actions.navigate('missions')}>
+          <span className="tile-badge teal">🗺️</span>
+          <span className="tile-title">Missions (30 Étapes)</span>
+          <span className="tile-sub">Étape {profile.missionStage || 1}/30 • 1 🏆 / 5 niv.</span>
+        </button>
+
+        <button type="button" className="game-tile" onClick={() => actions.navigate('competition')}>
+          <span className="tile-badge gold">🏆</span>
+          <span className="tile-title">Compétitions &amp; Joueurs</span>
+          <span className="tile-sub">Coupe 4×4 → Finale &amp; Invitations</span>
+        </button>
+
+        <button type="button" className="game-tile" onClick={() => actions.navigate('modes')}>
+          <span className="tile-badge clay">👥</span>
+          <span className="tile-title">Multijoueur 2–6 J</span>
+          <span className="tile-sub">Solo, Local, IA &amp; Salles en ligne</span>
+        </button>
+
+        <button type="button" className="game-tile" onClick={() => actions.navigate('editor')}>
+          <span className="tile-badge blue">✏️</span>
+          <span className="tile-title">Éditeur de parcours</span>
+          <span className="tile-sub">Créez et testez votre grille</span>
+        </button>
+      </div>
+
+      <GamePreviewModal
+        variant={previewVariant}
+        settings={settings}
+        profile={profile}
+        onSelectOther={(v) => setPreviewVariant(v)}
+        onPlay={launchVariant}
+        onRules={(v) => {
+          setPreviewVariant(null);
+          actions.updateSetting('variant', v.id);
+          actions.navigate('tutorial');
+        }}
+        onClose={() => setPreviewVariant(null)}
+      />
+    </Screen>
+  );
+}

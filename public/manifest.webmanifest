@@ -1,0 +1,17 @@
+{
+  "name": "MBOKA PLAY — Les jeux de notre enfance reviennent !",
+  "short_name": "MBOKA PLAY",
+  "description": "Jeu de marelle traditionnelle congolaise avec physique 2D, saut sur un pied et modes solo, local, IA et en ligne.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#17100b",
+  "theme_color": "#17100b",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2317100b'/%3E%3Crect x='26' y='26' width='140' height='140' rx='24' fill='%23924822' stroke='%23f4c145' stroke-width='8'/%3E%3Ctext x='96' y='118' font-size='78' text-anchor='middle' fill='%23f4c145' font-family='sans-serif' font-weight='900'%3EM%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
