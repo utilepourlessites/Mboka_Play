@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <path fill="#ffffff" d="M256 64l34 62 66-26-24 72H180l-24-72 66 26 34-62z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M128 192h256v116c0 68-54 120-128 140-74-20-128-72-128-140V192zm64 42v42h128v-42H192zm0 62v42h54v-42h-54zm74 0v42h54v-42h-54zm-37 62v36h54v-36h-54z"/>
+</svg>

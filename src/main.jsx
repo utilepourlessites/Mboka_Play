@@ -2,12 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import App from './App.jsx';
+import { PWAService } from './services/PWAService.js';
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
-}
+PWAService.init();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

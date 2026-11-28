@@ -830,4 +830,12 @@ export class GameManager {
     this.playerCtrl.restore(snap.avatar);
     this.emit('remoteSync', { snap });
   }
+
+  serializeState() {
+    return this.serializeSnapshot();
+  }
+
+  applyRemoteState(snap) {
+    return this.applySnapshot(snap);
+  }
 }

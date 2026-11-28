@@ -1443,7 +1443,224 @@ input:focus-visible {
   .svg-hop-kid,
   .svg-hop-shadow,
   .screen,
-  .turn-overlay {
+  .turn-overlay,
+  .splash-overlay,
+  .splash-logo {
     animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   SPLASH SCREEN IMMERSIF, BANDEAUX PWA & SAFE-AREAS (iOS / Android / Tablette)
+   ========================================================================== */
+.splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  background: #2b160a;
+  color: #fffbf4;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  cursor: pointer;
+}
+.splash-overlay.splash-exit {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+.splash-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/bg-auth-mboka.jpg');
+  background-size: cover;
+  background-position: center center;
+  filter: brightness(0.45) saturate(1.12);
+}
+.splash-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(43, 22, 10, 0.2) 0%, rgba(20, 10, 4, 0.78) 100%);
+}
+.splash-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.splash-kuba {
+  width: 140px;
+  height: 7px;
+  border-radius: 999px;
+  background-image: repeating-linear-gradient(
+    135deg,
+    #009543 0px, #009543 12px,
+    #fbde4a 12px, #fbde4a 20px,
+    #dc241f 20px, #dc241f 32px
+  );
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.splash-logo {
+  border-radius: 26px;
+  border: 3px solid #fbde4a;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(251, 222, 74, 0.35);
+  animation: splashLogoPulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes splashLogoPulse {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-4px) scale(1.03); }
+}
+.splash-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 0.03em;
+  color: #fbde4a;
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+}
+.splash-tagline {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #fffbf4;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+.splash-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 149, 67, 0.28);
+  border: 1px solid rgba(251, 222, 74, 0.55);
+  color: #fff6dc;
+}
+.splash-progress-wrap {
+  width: 100%;
+  max-width: 260px;
+  margin-top: 8px;
+}
+.splash-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  border: 1px solid rgba(251, 222, 74, 0.4);
+}
+.splash-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #009543 0%, #fbde4a 55%, #dc241f 100%);
+  transition: width 0.28s ease-out;
+}
+.splash-status {
+  margin-top: 6px;
+  font-size: 0.76rem;
+  color: rgba(255, 251, 244, 0.85);
+  font-weight: 700;
+}
+
+.pwa-status-bar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  width: 100%;
+  text-align: center;
+  padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fffbf4;
+}
+.pwa-status-bar.offline {
+  background: linear-gradient(90deg, #9c1512, #c8372d);
+}
+.pwa-status-bar.online {
+  background: linear-gradient(90deg, #00662e, #009543);
+}
+
+.pwa-floating-banner {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 75;
+  width: calc(100% - 24px);
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  color: #fffbf4;
+  box-shadow: 0 10px 28px rgba(15, 8, 4, 0.42);
+  border: 1.5px solid rgba(251, 222, 74, 0.65);
+}
+.pwa-floating-banner.install {
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  background: linear-gradient(135deg, rgba(28, 16, 10, 0.94), rgba(62, 34, 16, 0.94));
+  backdrop-filter: blur(8px);
+}
+.pwa-floating-banner.update {
+  top: calc(10px + env(safe-area-inset-top));
+  background: linear-gradient(135deg, #0b5242, #007a36);
+}
+.pwa-mini-btn {
+  width: auto !important;
+  min-height: 36px !important;
+  padding: 6px 12px !important;
+  font-size: 0.78rem !important;
+  white-space: nowrap;
+}
+.pwa-close-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  color: #fffbf4;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Safe areas iOS/Android en mode standalone PWA + confort tablette */
+@supports (padding: max(0px)) {
+  .screen {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(92px, calc(80px + env(safe-area-inset-bottom)));
+  }
+  .screen-game {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .bottom-nav {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 680px) and (max-width: 959px) {
+  .home-main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .tile-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .auth-grid {
+    grid-template-columns: 0.9fr 1.1fr;
   }
 }

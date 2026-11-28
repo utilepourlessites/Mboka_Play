@@ -10,6 +10,7 @@
     "test": "node --input-type=module -e \"import { RuleTestSuite } from './src/engine/RuleTestSuite.js'; const r = RuleTestSuite.runAll(); if (r.some(x => !x.pass)) process.exit(1); console.log('PASS', r.length + '/' + r.length);\""
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.187.0"

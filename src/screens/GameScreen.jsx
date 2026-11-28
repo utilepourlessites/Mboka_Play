@@ -427,11 +427,15 @@ export function GameScreen() {
                 </>
               ) : (
                 <>
-                  <h3>Adversaire déconnecté</h3>
-                  <p>La connexion de votre adversaire a été interrompue.</p>
+                  <h3>{typeof navigator !== 'undefined' && !navigator.onLine ? 'Connexion internet perdue' : 'Adversaire déconnecté'}</h3>
+                  <p>
+                    {typeof navigator !== 'undefined' && !navigator.onLine
+                      ? 'La partie en ligne est mise en pause automatiquement jusqu’au retour de votre connexion.'
+                      : 'La connexion de votre adversaire a été interrompue.'}
+                  </p>
                   <div className="mini-standings">
                     <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
-                      Vous pouvez attendre son retour ou continuer contre l'IA.
+                      Vous pouvez attendre la reconnexion automatique ou continuer contre l&apos;IA.
                     </div>
                   </div>
                   <div className="stack">

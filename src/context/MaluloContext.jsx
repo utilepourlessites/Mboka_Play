@@ -443,6 +443,15 @@ export function MaluloProvider({ children }) {
             }
             StorageService.saveProfile(next);
             cloud.saveProfile(next);
+            cloud.saveMatchResult({
+              variant: engine.variant?.id || settings.variant || 'classic',
+              boardType: engine.board.type,
+              opponentName: opponent ? opponent.name : 'Solo',
+              score: me.score,
+              marks: me.marks,
+              won,
+              elapsedSec: payload.elapsedSec,
+            });
             return next;
           });
         }
@@ -804,6 +813,11 @@ export function MaluloProvider({ children }) {
         return;
       }
 
+      if (!disconnected && overlayMode === 'disconnect' && screen === 'game' && engine.mode === 'online') {
+        setOverlayMode(null);
+        showToast('Connexion rétablie — partie synchronisée !', 'success');
+      }
+
       if (roomData.stateJson && roomData.updatedBy !== cloud.getUserId()) {
         try {
           const snap = JSON.parse(roomData.stateJson);
@@ -814,7 +828,7 @@ export function MaluloProvider({ children }) {
         } catch (_) {}
       }
     },
-    [cloud, engine, screen, startOnlineMatchFromRoom]
+    [cloud, engine, screen, overlayMode, showToast, startOnlineMatchFromRoom]
   );
 
   const createOnlineRoom = useCallback(async () => {

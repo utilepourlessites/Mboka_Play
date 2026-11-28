@@ -1,24 +1,65 @@
 {
-  "name": "MBOKA PLAY — Les jeux de notre enfance reviennent !",
+  "id": "/",
+  "name": "MBOKA PLAY — Jeux Traditionnels Congolais",
   "short_name": "MBOKA PLAY",
-  "description": "Jeu de marelle traditionnelle congolaise avec physique 2D, saut sur un pied et modes solo, local, IA et en ligne.",
-  "start_url": "/",
+  "description": "La plateforme 100 % congolaise de jeux traditionnels : La Marelle, Kédé, Suwe, Tuumatu, Missions et Multijoueur en ligne temps réel.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#17100b",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#2b160a",
   "theme_color": "#009543",
   "lang": "fr",
+  "dir": "ltr",
+  "categories": ["games", "entertainment", "education"],
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-monochrome.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "monochrome"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Jouer à La Marelle",
+      "short_name": "Jouer",
+      "description": "Lancer une partie de Marelle congolaise",
+      "url": "/?shortcut=play",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Multijoueur en ligne",
+      "short_name": "En ligne",
+      "description": "Créer ou rejoindre une salle avec des amis",
+      "url": "/?shortcut=online",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Missions (30 niveaux)",
+      "short_name": "Missions",
+      "description": "Continuer votre parcours de 30 niveaux",
+      "url": "/?shortcut=missions",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

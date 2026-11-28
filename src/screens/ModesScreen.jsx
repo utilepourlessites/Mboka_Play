@@ -193,7 +193,7 @@ export function ModesScreen() {
 
             {!onlineReady ? (
               <div className="notice-box">
-                Mode hors ligne détecté : le service réseau Firebase n'est pas configuré dans cet environnement. Les modes Solo, Local 2J et IA restent 100% jouables.
+                Mode hors ligne détecté : connectez-vous à internet pour activer les salles temps réel MBOKA PLAY (Supabase Realtime). Les modes Solo, Local et IA restent 100 % jouables hors connexion.
               </div>
             ) : (
               <div>
@@ -201,7 +201,7 @@ export function ModesScreen() {
                   <button
                     type="button"
                     className="btn btn-success"
-                    style={{ minHeight: '42px', fontSize: '0.84rem' }}
+                    style={{ minHeight: '44px', fontSize: '0.84rem' }}
                     onClick={actions.createOnlineRoom}
                   >
                     + Créer une salle
@@ -209,20 +209,20 @@ export function ModesScreen() {
                   <button
                     type="button"
                     className="btn btn-blue"
-                    style={{ minHeight: '42px', fontSize: '0.84rem' }}
+                    style={{ minHeight: '44px', fontSize: '0.84rem' }}
                     onClick={() => actions.joinOnlineRoom(joinCode)}
                   >
                     Rejoindre
                   </button>
                 </div>
                 <label className="field-label" htmlFor="input-room-code">
-                  Code d'invitation (ex: MLU-4829)
+                  Code d&apos;invitation (ex: MBK-4829)
                 </label>
                 <input
                   id="input-room-code"
                   type="text"
                   className="text-input"
-                  placeholder="MLU-XXXX"
+                  placeholder="MBK-XXXX"
                   maxLength={10}
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
