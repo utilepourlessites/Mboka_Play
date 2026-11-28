@@ -23,12 +23,12 @@ export function MaluloProvider({ children }) {
   const [selectedAILevel, setSelectedAILevel] = useState(2);
   const [localPlayerCount, setLocalPlayerCount] = useState(2);
   const [localNames, setLocalNames] = useState({
-    p1: 'Amina',
-    p2: 'Kofi',
-    p3: 'Fatou',
-    p4: 'Malik',
-    p5: 'Nadia',
-    p6: 'Samba',
+    p1: 'Joueur 1',
+    p2: 'Joueur 2',
+    p3: 'Joueur 3',
+    p4: 'Joueur 4',
+    p5: 'Joueur 5',
+    p6: 'Joueur 6',
   });
   const [customBoards, setCustomBoards] = useState(() => StorageService.loadCustomBoards());
   const [settingsReturnScreen, setSettingsReturnScreen] = useState('home');

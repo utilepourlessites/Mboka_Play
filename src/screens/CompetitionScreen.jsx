@@ -1,35 +1,41 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
+import { SupabaseService } from '../services/SupabaseService.js';
 import { Screen, TopBar } from '../components/ui/Primitives.jsx';
-
-const LOBBY_PLAYERS = [
-  { id: 'pl_1', name: 'Amina_BZV', city: 'Brazzaville', level: 6, status: 'En ligne', aiLevel: 2 },
-  { id: 'pl_2', name: 'Kofi_PNR', city: 'Pointe-Noire', level: 8, status: 'Prêt', aiLevel: 3 },
-  { id: 'pl_3', name: 'Grace_K', city: 'Dolisie', level: 4, status: 'En ligne', aiLevel: 2 },
-  { id: 'pl_4', name: 'Junior_242', city: 'Oyo', level: 11, status: 'Prêt', aiLevel: 4 },
-  { id: 'pl_5', name: 'Fanny_M', city: 'Brazzaville', level: 9, status: 'En ligne', aiLevel: 3 },
-  { id: 'pl_6', name: 'Samba_Pro', city: 'Pointe-Noire', level: 14, status: 'Prêt', aiLevel: 5 },
-];
 
 /**
  * CompetitionScreen — Compétitions structurées (Pré-qualifications 4×4 → Quarts → Demi-finales → Finale)
- * + Liste des joueurs connectés / disponibles avec envoi d'invitation à un match.
+ * + Liste des vrais joueurs enregistrés sur Supabase (aucun compte démo codé en dur).
  */
 export function CompetitionScreen() {
   const { state, actions } = useMalulo();
   const { profile, competition, onlineReady } = state;
   const [tab, setTab] = useState('bracket'); // 'bracket' | 'players'
-  const [invitedId, setInvitedId] = useState(null);
+  const [players, setPlayers] = useState([]);
+  const [loadingPlayers, setLoadingPlayers] = useState(false);
 
   const playerName = profile.pseudo || 'Vous';
   const bracket = competition;
 
-  const handleInvite = (p) => {
-    setInvitedId(p.id);
-    setTimeout(() => {
-      setInvitedId(null);
-      actions.startChallengeMatch(p);
-    }, 650);
+  useEffect(() => {
+    if (tab !== 'players' || !onlineReady) return;
+    let cancelled = false;
+    setLoadingPlayers(true);
+    SupabaseService.listOnlinePlayers(25)
+      .then((rows) => {
+        if (!cancelled) setPlayers(Array.isArray(rows) ? rows : []);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPlayers(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, onlineReady]);
+
+  const openOnlineMultiplayer = () => {
+    actions.setSelectedMode('online');
+    actions.navigate('modes');
   };
 
   return (
@@ -64,7 +70,7 @@ export function CompetitionScreen() {
           {!bracket.joined ? (
             <div style={{ textAlign: 'center', padding: '6px 0' }}>
               <p style={{ margin: '0 0 12px', fontSize: '0.84rem', color: 'var(--text-main)' }}>
-                Affrontez les meilleures équipes dans un véritable tableau de coupe : <strong>Pré-qualifications (4 groupes) → Quarts de finale → Demi-finales → Finale</strong> !
+                Affrontez les meilleures équipes IA dans un véritable tableau de coupe : <strong>Pré-qualifications (4 groupes) → Quarts de finale → Demi-finales → Finale</strong> !
               </p>
               <button type="button" className="btn btn-congo-green" onClick={actions.joinCompetition}>
                 🏆 Rejoindre la Compétition ({playerName})
@@ -83,7 +89,6 @@ export function CompetitionScreen() {
                 )}
               </div>
 
-              {/* Chaîne complète affichée visuellement : Pré-qualifs -> Quarts -> Demis -> Finale */}
               <div className="bracket-wrap">
                 <div className="bracket-col">
                   <div className="bracket-head">Pré-qualifs (4×4)</div>
@@ -143,7 +148,7 @@ export function CompetitionScreen() {
                   </button>
                 )}
                 <button type="button" className="btn btn-secondary" onClick={actions.joinCompetition}>
-                  ↻ Réinitialiser l'arbre
+                  ↻ Réinitialiser l&apos;arbre
                 </button>
               </div>
             </div>
@@ -153,50 +158,67 @@ export function CompetitionScreen() {
 
       {tab === 'players' && (
         <div className="wood-panel" style={{ marginTop: '6px' }}>
-          <div className="wood-panel-banner">🌐 Joueurs connectés &amp; Défis</div>
-          <p style={{ margin: '0 0 10px', fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-            {onlineReady
-              ? 'Serveur en ligne actif : invitez un joueur connecté à un match.'
-              : 'Mode Lobby Local/Défi : défiez instantanément un joueur de la communauté ou créez une salle dans Modes.'}
-          </p>
+          <div className="wood-panel-banner">🌐 Joueurs inscrits &amp; Salles en ligne</div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {LOBBY_PLAYERS.map((p) => (
-              <div
-                key={p.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                  background: 'var(--bg-surface)',
-                  border: '2px solid var(--border-soft)',
-                  borderRadius: '14px',
-                  padding: '9px 11px',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span className="status-dot online" />
-                    <strong style={{ fontSize: '0.88rem' }}>{p.name}</strong>
-                    <span className="balance-chip">Niv. {p.level}</span>
-                  </div>
-                  <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    {p.city} • {p.status}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-congo-blue"
-                  style={{ width: 'auto', minHeight: '38px', padding: '6px 12px', fontSize: '0.78rem' }}
-                  disabled={invitedId === p.id}
-                  onClick={() => handleInvite(p)}
+          <button
+            type="button"
+            className="btn btn-congo-green"
+            style={{ marginBottom: '12px' }}
+            onClick={openOnlineMultiplayer}
+          >
+            🌐 Créer ou rejoindre une salle temps réel
+          </button>
+
+          {!onlineReady ? (
+            <div className="notice-box">
+              Connexion au serveur requise pour afficher la liste des joueurs inscrits sur MBOKA PLAY.
+            </div>
+          ) : loadingPlayers ? (
+            <div className="notice-box" style={{ textAlign: 'center' }}>
+              Chargement des joueurs inscrits…
+            </div>
+          ) : players.length === 0 ? (
+            <div className="notice-box" style={{ textAlign: 'center' }}>
+              Aucun joueur enregistré sur le serveur pour le moment. Partagez un code de salle multijoueur (<code>MBK-XXXX</code>) pour inviter vos amis en direct !
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {players.map((p) => (
+                <div
+                  key={p.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    background: 'var(--bg-surface)',
+                    border: '2px solid var(--border-soft)',
+                    borderRadius: '14px',
+                    padding: '9px 11px',
+                  }}
                 >
-                  {invitedId === p.id ? '⏳ Lancement...' : '✉️ Inviter'}
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span className="status-dot online" />
+                      <strong style={{ fontSize: '0.88rem' }}>{p.pseudo}</strong>
+                      <span className="balance-chip">Niv. {p.level || 1}</span>
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      {p.city || 'Brazzaville'} • 🏆 {p.wins || 0} victoires • {p.best_score || 0} pts
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-congo-blue"
+                    style={{ width: 'auto', minHeight: '38px', padding: '6px 12px', fontSize: '0.78rem' }}
+                    onClick={openOnlineMultiplayer}
+                  >
+                    ✉️ Salle
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </Screen>

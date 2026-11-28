@@ -201,7 +201,7 @@ export function AuthScreen({ initialTab = 'register' }) {
                       id="auth-id"
                       type="text"
                       className="auth-input"
-                      placeholder="Ex : Amina_BZV"
+                      placeholder="Entrez votre pseudo"
                       maxLength={24}
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
