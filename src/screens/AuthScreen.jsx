@@ -175,8 +175,17 @@ export function AuthScreen({ initialTab = 'register' }) {
                   supportFoot={profile.supportFoot}
                   pseudo={identifier.trim() || 'Joueur'}
                 />
-                <div style={{ fontSize: '0.84rem', fontWeight: 900, color: 'var(--congo-green-dark)' }}>
-                  MBOKA PLAY 🇨🇬
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center', marginTop: '4px' }}>
+                  <img
+                    src="/favicon-32x32.png"
+                    alt="Logo MBOKA PLAY"
+                    width="24"
+                    height="24"
+                    style={{ borderRadius: '6px', border: '1.5px solid #FBDE4A' }}
+                  />
+                  <span style={{ fontSize: '0.84rem', fontWeight: 900, color: 'var(--congo-green-dark)' }}>
+                    MBOKA PLAY 🇨🇬
+                  </span>
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                   {mode === 'register' ? 'Personnalisez votre joueur' : 'Retrouvez votre progression'}

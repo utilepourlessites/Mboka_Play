@@ -31,8 +31,24 @@ export function HomeScreen() {
       <KubaStrip />
 
       <div className="hero-header">
-        <div className="heritage-pill">🇨🇬 République du Congo • Les jeux de notre enfance reviennent !</div>
-        <h1 className="hero-title">MBOKA PLAY</h1>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', justifyContent: 'center', marginBottom: '4px' }}>
+          <img
+            src="/logo-mboka.png"
+            alt="Logo MBOKA PLAY"
+            width="58"
+            height="58"
+            style={{
+              borderRadius: '16px',
+              border: '2.5px solid #FBDE4A',
+              boxShadow: '0 6px 18px rgba(0, 0, 0, 0.35)',
+              flexShrink: 0,
+            }}
+          />
+          <div style={{ textAlign: 'left' }}>
+            <div className="heritage-pill" style={{ marginBottom: '2px' }}>🇨🇬 République du Congo</div>
+            <h1 className="hero-title" style={{ margin: 0, lineHeight: 1.05 }}>MBOKA PLAY</h1>
+          </div>
+        </div>
         <p className="hero-subtitle">Une plateforme. Plusieurs jeux. Des souvenirs à partager.</p>
       </div>
 

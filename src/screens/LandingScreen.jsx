@@ -33,6 +33,19 @@ export function LandingScreen() {
             }}
           >
             <div className="hero-header" style={{ marginTop: '10px' }}>
+              <img
+                src="/logo-mboka.png"
+                alt="Logo MBOKA PLAY"
+                width="84"
+                height="84"
+                style={{
+                  borderRadius: '22px',
+                  border: '3px solid #FBDE4A',
+                  boxShadow: '0 10px 26px rgba(0, 0, 0, 0.42)',
+                  marginBottom: '8px',
+                  display: 'inline-block',
+                }}
+              />
               <div className="heritage-pill">🇨🇬 République du Congo</div>
               <h1 className="hero-title">MBOKA PLAY</h1>
               <p className="hero-subtitle">Les jeux de notre enfance reviennent !</p>
