@@ -191,28 +191,30 @@ export function HomeScreen() {
       </div>
 
       <div className="tile-grid">
+        <button type="button" className="game-tile" onClick={() => actions.navigate('community')}>
+          <span className="tile-badge teal">🌐</span>
+          <span className="tile-title">Communauté &amp; En ligne</span>
+          <span className="tile-sub">
+            {(state.community?.players || []).filter((p) => p.status !== 'offline' && p.uid !== state.community?.myUid).length} en ligne • Invitations
+          </span>
+        </button>
+
         <button type="button" className="game-tile" onClick={() => actions.navigate('missions')}>
-          <span className="tile-badge teal">🗺️</span>
+          <span className="tile-badge clay">🗺️</span>
           <span className="tile-title">Missions (30 Étapes)</span>
           <span className="tile-sub">Étape {profile.missionStage || 1}/30 • 1 🏆 / 5 niv.</span>
         </button>
 
         <button type="button" className="game-tile" onClick={() => actions.navigate('competition')}>
           <span className="tile-badge gold">🏆</span>
-          <span className="tile-title">Compétitions &amp; Joueurs</span>
-          <span className="tile-sub">Coupe 4×4 → Finale &amp; Invitations</span>
+          <span className="tile-title">Compétitions</span>
+          <span className="tile-sub">Coupe 4×4 → Finale</span>
         </button>
 
         <button type="button" className="game-tile" onClick={() => actions.navigate('modes')}>
-          <span className="tile-badge clay">👥</span>
-          <span className="tile-title">Multijoueur 2–6 J</span>
-          <span className="tile-sub">Solo, Local, IA &amp; Salles en ligne</span>
-        </button>
-
-        <button type="button" className="game-tile" onClick={() => actions.navigate('editor')}>
-          <span className="tile-badge blue">✏️</span>
-          <span className="tile-title">Éditeur de parcours</span>
-          <span className="tile-sub">Créez et testez votre grille</span>
+          <span className="tile-badge blue">👥</span>
+          <span className="tile-title">Multijoueur &amp; Modes</span>
+          <span className="tile-sub">Solo, Local 2–6J, IA &amp; Salles</span>
         </button>
       </div>
 

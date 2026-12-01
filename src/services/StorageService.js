@@ -37,9 +37,19 @@ export const DEFAULT_SETTINGS = {
   favorites: ['classic', 'poussePousse'],
 };
 
+export const DEFAULT_PRIVACY = {
+  publicProfile: true,
+  showOnlineStatus: true,
+  allowInvites: true,
+  allowFriendRequests: true,
+  notifications: true,
+};
+
 export const DEFAULT_PROFILE = {
   pseudo: 'Joueur',
+  displayName: '',
   city: 'Brazzaville',
+  accountMode: 'local', // 'local' | 'online'
   isGuest: true,
   onboarded: false,
   hairStyle: 'afro',
@@ -59,6 +69,8 @@ export const DEFAULT_PROFILE = {
   bestStreak: 0,
   achievements: [],
   matchHistory: [],
+  friends: [],
+  privacy: { ...DEFAULT_PRIVACY },
 };
 
 export const StorageService = {

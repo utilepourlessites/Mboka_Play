@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mboka-play-v2.0.0';
+const CACHE_VERSION = 'mboka-play-v2.1.0';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 

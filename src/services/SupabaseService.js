@@ -51,6 +51,64 @@ function enqueueSync(op) {
   writeQueue(q);
 }
 
+export function translateAuthError(error) {
+  const msg = String(error?.message || error || '').toLowerCase();
+  if (msg.includes('already registered') || msg.includes('already been registered')) {
+    return 'Cette adresse e-mail est déjà utilisée. Connectez-vous ou réinitialisez votre mot de passe.';
+  }
+  if (msg.includes('invalid login credentials')) {
+    return 'Adresse e-mail ou mot de passe incorrect.';
+  }
+  if (msg.includes('email not confirmed')) {
+    return 'Votre adresse e-mail n’est pas encore vérifiée. Consultez votre boîte de réception.';
+  }
+  if (msg.includes('invalid email') || msg.includes('unable to validate email')) {
+    return 'Adresse e-mail invalide.';
+  }
+  if (msg.includes('password') && (msg.includes('6') || msg.includes('short') || msg.includes('weak'))) {
+    return 'Le mot de passe doit contenir au moins 6 caractères.';
+  }
+  if (msg.includes('rate limit') || msg.includes('too many requests')) {
+    return 'Trop de tentatives. Veuillez patienter quelques instants avant de réessayer.';
+  }
+  if (msg.includes('network') || msg.includes('fetch')) {
+    return 'Impossible de joindre le serveur. Vérifiez votre connexion internet.';
+  }
+  return error?.message || 'Erreur d’authentification.';
+}
+
+/**
+ * Fusion sans perte entre progression locale et profil distant (résolution de conflits).
+ * Ne remplace jamais aveuglément les progrès locaux par des valeurs inférieures.
+ */
+export function mergeProfileProgress(localProf, remoteProf) {
+  if (!remoteProf) return localProf;
+  const localAch = Array.isArray(localProf?.achievements) ? localProf.achievements : [];
+  const remoteAch = Array.isArray(remoteProf?.achievements) ? remoteProf.achievements : [];
+  const mergedAch = Array.from(new Set([...remoteAch, ...localAch]));
+
+  const xp = Math.max(localProf?.xp || 0, remoteProf?.xp || 0);
+  return {
+    ...localProf,
+    ...remoteProf,
+    xp,
+    level: Math.max(1, 1 + Math.floor(xp / 120), localProf?.level || 1, remoteProf?.level || 1),
+    missionStage: Math.max(localProf?.missionStage || 1, remoteProf?.missionStage || 1),
+    missionTrophies: Math.max(localProf?.missionTrophies || 0, remoteProf?.missionTrophies || 0),
+    gamesPlayed: Math.max(localProf?.gamesPlayed || 0, remoteProf?.gamesPlayed || 0),
+    wins: Math.max(localProf?.wins || 0, remoteProf?.wins || 0),
+    losses: Math.max(localProf?.losses || 0, remoteProf?.losses || 0),
+    bestScore: Math.max(localProf?.bestScore || 0, remoteProf?.bestScore || 0),
+    totalMarks: Math.max(localProf?.totalMarks || 0, remoteProf?.totalMarks || 0),
+    bestStreak: Math.max(localProf?.bestStreak || 0, remoteProf?.bestStreak || 0),
+    achievements: mergedAch,
+    privacy: { ...(localProf?.privacy || {}), ...(remoteProf?.privacy || {}) },
+    accountMode: 'online',
+    isGuest: false,
+    onboarded: true,
+  };
+}
+
 export const SupabaseService = {
   client: supabase,
 
@@ -68,20 +126,58 @@ export const SupabaseService = {
     }
   },
 
-  async signUpEmail(email, password, pseudo) {
+  onAuthStateChange(callback) {
+    if (!this.isConfigured()) return () => {};
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      callback(session);
+    });
+    return () => data?.subscription?.unsubscribe();
+  },
+
+  async isPseudoTaken(pseudo, excludeUserId = null) {
+    if (!this.isConfigured() || !pseudo) return false;
+    try {
+      let query = supabase
+        .from('profiles')
+        .select('id,pseudo')
+        .ilike('pseudo', pseudo.trim())
+        .limit(1);
+      const { data, error } = await query;
+      if (error || !Array.isArray(data) || data.length === 0) return false;
+      if (excludeUserId && data[0].id === excludeUserId) return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  async signUpEmail(email, password, { pseudo, displayName, city }) {
     if (!this.isConfigured()) return { error: { message: 'Supabase non configuré' } };
     return supabase.auth.signUp({
-      email,
+      email: email.trim().toLowerCase(),
       password,
       options: {
-        data: { pseudo },
+        data: {
+          pseudo: pseudo.trim(),
+          display_name: (displayName || pseudo).trim(),
+          city: city || 'Brazzaville',
+        },
       },
     });
   },
 
   async signInEmail(email, password) {
     if (!this.isConfigured()) return { error: { message: 'Supabase non configuré' } };
-    return supabase.auth.signInWithPassword({ email, password });
+    return supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+  },
+
+  async resetPassword(email) {
+    if (!this.isConfigured()) return { error: { message: 'Supabase non configuré' } };
+    const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
+    return supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
   },
 
   async signOut() {
@@ -113,7 +209,9 @@ export const SupabaseService = {
         .from('profiles')
         .upsert({ ...profileRow, updated_at: new Date().toISOString() }, { onConflict: 'id' });
       if (error) {
-        if (allowQueue && !navigator.onLine) enqueueSync({ type: 'profile', payload: profileRow });
+        if (allowQueue && typeof navigator !== 'undefined' && !navigator.onLine) {
+          enqueueSync({ type: 'profile', payload: profileRow });
+        }
         return false;
       }
       return true;
@@ -128,7 +226,9 @@ export const SupabaseService = {
     try {
       const { error } = await supabase.from('match_history').insert(matchRow);
       if (error) {
-        if (allowQueue && !navigator.onLine) enqueueSync({ type: 'match', payload: matchRow });
+        if (allowQueue && typeof navigator !== 'undefined' && !navigator.onLine) {
+          enqueueSync({ type: 'match', payload: matchRow });
+        }
         return false;
       }
       return true;
@@ -159,7 +259,9 @@ export const SupabaseService = {
     try {
       const { error } = await supabase.from('custom_boards').upsert(boardRow);
       if (error) {
-        if (allowQueue && !navigator.onLine) enqueueSync({ type: 'board', payload: boardRow });
+        if (allowQueue && typeof navigator !== 'undefined' && !navigator.onLine) {
+          enqueueSync({ type: 'board', payload: boardRow });
+        }
         return false;
       }
       return true;
@@ -169,12 +271,12 @@ export const SupabaseService = {
     }
   },
 
-  async listOnlinePlayers(limit = 20) {
+  async listOnlinePlayers(limit = 50) {
     if (!this.isConfigured()) return [];
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id,pseudo,city,level,wins,best_score')
+        .select('id,pseudo,city,hair_style,outfit,jersey_color,level,wins,losses,games_played,best_score,achievements,updated_at')
         .order('updated_at', { ascending: false })
         .limit(limit);
       if (error || !Array.isArray(data)) return [];

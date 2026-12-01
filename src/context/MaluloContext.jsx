@@ -4,6 +4,9 @@ import { MaluloAI } from '../engine/MaluloAI.js';
 import { SoundFX } from '../services/SoundFX.js';
 import { StorageService } from '../services/StorageService.js';
 import { CloudService } from '../services/CloudService.js';
+import { SupabaseService, mergeProfileProgress } from '../services/SupabaseService.js';
+import { CommunityService } from '../services/CommunityService.js';
+import { getVariantConfig } from '../engine/VariantsCatalog.js';
 import { AchievementsService } from '../services/AchievementsService.js';
 
 const MaluloContext = createContext(null);
@@ -62,9 +65,10 @@ export function MaluloProvider({ children }) {
   const activeMissionRef = useRef(null);
   const competitionMatchActiveRef = useRef(false);
 
-  // Online state
+  // Online & Community state
   const [onlineReady, setOnlineReady] = useState(false);
   const [onlineUid, setOnlineUid] = useState('session-locale');
+  const [community, setCommunity] = useState(() => CommunityService.getSnapshot());
   const [roomState, setRoomState] = useState({
     code: null,
     status: 'idle',
@@ -118,19 +122,36 @@ export function MaluloProvider({ children }) {
     }
   }, [settings]);
 
-  // Init optional Firebase cloud service
+  // Abonnement temps réel à CommunityService (Présence + Invitations)
+  useEffect(() => {
+    return CommunityService.subscribe((snap) => setCommunity(snap));
+  }, []);
+
+  // Mise à jour automatique du statut de présence (Disponible <-> En partie)
+  useEffect(() => {
+    if (!CommunityService.getSnapshot().connected) return;
+    if (screen === 'game') {
+      const v = getVariantConfig(settings.variant || 'classic');
+      CommunityService.updatePresence(null, 'busy', v.shortName);
+    } else {
+      CommunityService.updatePresence(null, 'available', null);
+    }
+  }, [screen, settings.variant]);
+
+  // Init Supabase cloud service + restauration automatique de session en ligne
   useEffect(() => {
     let mounted = true;
     cloud.init().then(async (ok) => {
       if (!mounted) return;
       setOnlineReady(ok);
       setOnlineUid(cloud.getUserId());
-      if (ok) {
+      if (ok && cloud.isAuthenticated()) {
         const remoteProf = await cloud.loadProfile();
-        if (remoteProf && mounted) {
+        if (mounted) {
           setProfile((prev) => {
-            const merged = { ...prev, ...remoteProf };
+            const merged = mergeProfileProgress(prev, remoteProf || { pseudo: prev.pseudo });
             StorageService.saveProfile(merged);
+            CommunityService.connect({ uid: cloud.getUserId(), ...merged });
             return merged;
           });
         }
@@ -892,9 +913,136 @@ export function MaluloProvider({ children }) {
       setProfile(merged);
       StorageService.saveProfile(merged);
       const ok = await cloud.saveProfile(merged);
+      if (CommunityService.getSnapshot().connected) {
+        CommunityService.updatePresence({ ...merged });
+      }
       showToast(ok ? 'Profil synchronisé en ligne !' : 'Profil enregistré localement !', 'success');
     },
     [profile, cloud, showToast]
+  );
+
+  const enterLocalMode = useCallback(() => {
+    CommunityService.disconnect();
+    setProfile((prev) => {
+      const next = { ...prev, accountMode: 'local', isGuest: true, onboarded: true };
+      StorageService.saveProfile(next);
+      return next;
+    });
+    setScreen('home');
+  }, []);
+
+  const completeOnlineAuth = useCallback(
+    async (user, initialMeta = null) => {
+      if (!user?.id) return;
+      cloud.setAuthUser(user);
+      setOnlineUid(user.id);
+      const remoteProf = await cloud.loadProfile();
+      const baseMeta = initialMeta || {
+        pseudo: user.user_metadata?.pseudo || profile.pseudo || 'Joueur',
+        displayName: user.user_metadata?.display_name || profile.displayName || '',
+        city: user.user_metadata?.city || profile.city || 'Brazzaville',
+      };
+      const merged = mergeProfileProgress({ ...profile, ...baseMeta }, remoteProf || baseMeta);
+      setProfile(merged);
+      StorageService.saveProfile(merged);
+      await cloud.saveProfile(merged);
+      await CommunityService.connect({ uid: user.id, ...merged });
+    },
+    [cloud, profile]
+  );
+
+  const signOutOnline = useCallback(async () => {
+    await CommunityService.disconnect();
+    await cloud.leaveRoom(true);
+    await SupabaseService.signOut();
+    cloud.setAuthUser(null);
+    setOnlineUid(cloud.getUserId());
+    setProfile((prev) => {
+      const next = { ...prev, accountMode: 'local', isGuest: true };
+      StorageService.saveProfile(next);
+      return next;
+    });
+    setScreen('landing');
+    showToast('Déconnexion effectuée.', 'normal');
+  }, [cloud, showToast]);
+
+  const sendPlayerInvitation = useCallback(
+    async (receiver, variantId) => {
+      const v = getVariantConfig(variantId || settings.variant || 'classic');
+      updateSetting('variant', v.id);
+      updateSetting('boardType', v.defaultBoard);
+      updateSetting('xRule', v.xRule);
+
+      const code = await cloud.createRoom(
+        profile,
+        { ...settings, variant: v.id, boardType: v.defaultBoard, xRule: v.xRule },
+        handleRoomUpdate,
+        () => setRoomState((r) => ({ ...r, error: 'Erreur de synchronisation réseau.' }))
+      );
+      setRoomState({
+        code,
+        status: 'waiting',
+        message: `Invitation envoyée à ${receiver.pseudo}…`,
+        error: '',
+      });
+      CommunityService.sendInvitation({
+        receiver,
+        gameId: v.id,
+        gameName: v.shortName,
+        roomCode: code,
+      });
+      showToast(`Invitation envoyée à ${receiver.pseudo} !`, 'success');
+    },
+    [cloud, profile, settings, handleRoomUpdate, updateSetting, showToast]
+  );
+
+  const acceptPlayerInvitation = useCallback(
+    async (inv) => {
+      try {
+        CommunityService.respondInvitation(inv.id, 'accepted');
+        await joinOnlineRoom(inv.roomCode);
+      } catch (err) {
+        showToast(err.message || 'Impossible de rejoindre la salle.', 'error');
+      }
+    },
+    [joinOnlineRoom, showToast]
+  );
+
+  const declinePlayerInvitation = useCallback(
+    (invId) => {
+      CommunityService.respondInvitation(invId, 'declined');
+      showToast('Invitation refusée.', 'normal');
+    },
+    [showToast]
+  );
+
+  const ignorePlayerInvitation = useCallback((invId) => {
+    CommunityService.respondInvitation(invId, 'ignored');
+  }, []);
+
+  const toggleFriend = useCallback(
+    (friendUid) => {
+      setProfile((prev) => {
+        const list = Array.isArray(prev.friends) ? prev.friends : [];
+        const exists = list.includes(friendUid);
+        const nextFriends = exists ? list.filter((id) => id !== friendUid) : [...list, friendUid];
+        const next = { ...prev, friends: nextFriends };
+        StorageService.saveProfile(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const updatePrivacy = useCallback(
+    async (key, val) => {
+      const nextPrivacy = { ...(profile.privacy || {}), [key]: val };
+      if (key === 'notifications' && val) {
+        await CommunityService.requestNotificationPermission();
+      }
+      await saveProfileData({ privacy: nextPrivacy });
+    },
+    [profile.privacy, saveProfileData]
   );
 
   const startCharge = useCallback(
@@ -961,6 +1109,7 @@ export function MaluloProvider({ children }) {
         competition,
         onlineReady,
         onlineUid,
+        community,
         roomState,
       },
       actions: {
@@ -970,6 +1119,15 @@ export function MaluloProvider({ children }) {
         updateSetting,
         setProfile,
         saveProfileData,
+        enterLocalMode,
+        completeOnlineAuth,
+        signOutOnline,
+        sendPlayerInvitation,
+        acceptPlayerInvitation,
+        declinePlayerInvitation,
+        ignorePlayerInvitation,
+        toggleFriend,
+        updatePrivacy,
         setSelectedMode,
         setSelectedAILevel,
         setLocalPlayerCount,
@@ -1030,10 +1188,20 @@ export function MaluloProvider({ children }) {
       competition,
       onlineReady,
       onlineUid,
+      community,
       roomState,
       navigate,
       updateSetting,
       saveProfileData,
+      enterLocalMode,
+      completeOnlineAuth,
+      signOutOnline,
+      sendPlayerInvitation,
+      acceptPlayerInvitation,
+      declinePlayerInvitation,
+      ignorePlayerInvitation,
+      toggleFriend,
+      updatePrivacy,
       rotateBoard90,
       startLocalOrAIGame,
       nextTournamentStage,

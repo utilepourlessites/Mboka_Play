@@ -1613,6 +1613,45 @@ input:focus-visible {
   top: calc(10px + env(safe-area-inset-top));
   background: linear-gradient(135deg, #0b5242, #007a36);
 }
+.pwa-floating-banner.invite {
+  top: calc(12px + env(safe-area-inset-top));
+  background: linear-gradient(135deg, #1a2d4c, #144396);
+  border-color: #fbde4a;
+  z-index: 90;
+}
+.community-player-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 9px 11px;
+}
+.community-avatar-dot {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fffbf4;
+  font-weight: 900;
+  font-size: 0.84rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+.presence-indicator {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #fffbf4;
+}
 .pwa-mini-btn {
   width: auto !important;
   min-height: 36px !important;

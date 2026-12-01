@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
 import { ACHIEVEMENTS } from '../services/AchievementsService.js';
 import { AvatarPreview } from '../components/AvatarPreview.jsx';
-import { Card, ColorSwatches, PillGroup, Screen, TopBar } from '../components/ui/Primitives.jsx';
+import { Card, ColorSwatches, PillGroup, Screen, ToggleSwitch, TopBar } from '../components/ui/Primitives.jsx';
 
 const JERSEY_COLORS = [
   { value: '#f4c145', label: 'Or' },
@@ -211,12 +211,55 @@ export function ProfileScreen() {
         )}
       </Card>
 
+      <Card title="Confidentialité & Notifications">
+        <ToggleSwitch
+          title="Profil public visible"
+          description="Autorise les autres joueurs à consulter vos statistiques publiques (votre e-mail reste toujours privé)"
+          checked={profile.privacy?.publicProfile !== false}
+          onChange={(v) => actions.updatePrivacy('publicProfile', v)}
+        />
+        <ToggleSwitch
+          title="Afficher mon statut en ligne"
+          description="Permet à la communauté de voir quand vous êtes disponible"
+          checked={profile.privacy?.showOnlineStatus !== false}
+          onChange={(v) => actions.updatePrivacy('showOnlineStatus', v)}
+        />
+        <ToggleSwitch
+          title="Accepter les invitations à jouer"
+          description="Recevez des invitations temps réel des joueurs disponibles"
+          checked={profile.privacy?.allowInvites !== false}
+          onChange={(v) => actions.updatePrivacy('allowInvites', v)}
+        />
+        <ToggleSwitch
+          title="Notifications navigateur"
+          description="Alerte lors d’une invitation lorsque l’application est en arrière-plan (si supporté)"
+          checked={profile.privacy?.notifications !== false}
+          onChange={(v) => actions.updatePrivacy('notifications', v)}
+        />
+      </Card>
+
       {savedNotice && <div className="notice-box success" style={{ marginBottom: '10px' }}>Profil enregistré !</div>}
 
       <div className="stack">
         <button type="button" className="btn btn-primary" onClick={handleSave}>
           Enregistrer le profil
         </button>
+        {profile.accountMode === 'online' && !profile.isGuest ? (
+          <button type="button" className="btn btn-danger" onClick={actions.signOutOnline}>
+            🚪 Se déconnecter du compte en ligne
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-congo-green"
+            onClick={() => {
+              actions.setAuthTab('register');
+              actions.navigate('auth');
+            }}
+          >
+            ✨ Convertir en compte en ligne (Synchroniser)
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-danger"

@@ -32,9 +32,9 @@ export function TopBar({ title, onBack, onHome }) {
 export function BottomNav({ activeScreen, onNavigate }) {
   const items = [
     { id: 'home', icon: '🏠', label: 'Accueil' },
+    { id: 'community', icon: '🌐', label: 'Joueurs' },
     { id: 'missions', icon: '🗺️', label: 'Missions' },
     { id: 'competition', icon: '🏆', label: 'Coupe' },
-    { id: 'collection', icon: '📚', label: 'Jeux' },
     { id: 'profile', icon: '🧑', label: 'Profil' },
   ];
   return (

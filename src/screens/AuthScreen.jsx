@@ -1,56 +1,28 @@
 import { useState } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
+import { SupabaseService, translateAuthError } from '../services/SupabaseService.js';
 import { AvatarPreview } from '../components/AvatarPreview.jsx';
 import { KubaStrip, Screen, TopBar } from '../components/ui/Primitives.jsx';
 
-const ACCOUNTS_KEY = 'mboka_play_accounts_v2';
-
-async function hashPassword(password, salt) {
-  const data = new TextEncoder().encode(`${salt}:${password}`);
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(buf))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  let h = 2166136261;
-  for (let i = 0; i < data.length; i++) {
-    h ^= data[i];
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0).toString(16);
-}
-
-function loadAccounts() {
-  try {
-    return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
-  } catch (_) {
-    return {};
-  }
-}
-
-function saveAccounts(accounts) {
-  try {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-  } catch (_) {}
-}
-
 /**
- * AuthScreen — Page de Connexion & Création de Profil MBOKA PLAY
- * avec l'affiche officielle MBOKA PLAY en arrière-plan dédié.
+ * AuthScreen — Authentification & Inscription officielle MBOKA PLAY (Supabase Auth).
+ * Permet de créer un compte communautaire unique, de se connecter, de réinitialiser
+ * son mot de passe, et de migrer automatiquement une progression locale vers le cloud.
  */
 export function AuthScreen({ initialTab = 'register' }) {
   const { state, actions } = useMalulo();
-  const { profile } = state;
+  const { profile, onlineReady } = state;
 
-  const [mode, setMode] = useState(state.authTab || initialTab);
-  const [identifier, setIdentifier] = useState(profile.isGuest ? '' : profile.pseudo);
+  const [mode, setMode] = useState(state.authTab || initialTab); // 'register' | 'login' | 'forgot'
+  const [displayName, setDisplayName] = useState(profile.displayName || '');
+  const [pseudo, setPseudo] = useState(profile.isGuest ? '' : profile.pseudo || '');
+  const [email, setEmail] = useState('');
   const [city, setCity] = useState(profile.city || 'Brazzaville');
   const [hairStyle, setHairStyle] = useState(profile.hairStyle || 'afro');
   const [outfit, setOutfit] = useState(profile.outfit || 'school');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -59,67 +31,95 @@ export function AuthScreen({ initialTab = 'register' }) {
     setError('');
     setSuccess('');
 
-    const cleanId = identifier.trim();
-    if (cleanId.length < 2) {
-      setError('Entrez un pseudo d’au moins 2 caractères.');
-      return;
-    }
-    if (password.length < 4) {
-      setError('Le mot de passe doit contenir au moins 4 caractères.');
+    if (!SupabaseService.isConfigured() || !onlineReady) {
+      setError('Connexion au serveur indisponible. Vous pouvez jouer en Mode Local en attendant.');
       return;
     }
 
-    const accounts = loadAccounts();
-    const key = cleanId.toLowerCase();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Veuillez entrer une adresse e-mail valide.');
+      return;
+    }
 
-    if (mode === 'register') {
-      if (accounts[key]) {
-        setError('Ce pseudo existe déjà. Passez sur l’onglet Connexion !');
-        return;
+    if (mode === 'forgot') {
+      setBusy(true);
+      try {
+        const { error: resetErr } = await SupabaseService.resetPassword(cleanEmail);
+        if (resetErr) {
+          setError(translateAuthError(resetErr));
+        } else {
+          setSuccess('Un lien de réinitialisation a été envoyé à votre adresse e-mail.');
+        }
+      } finally {
+        setBusy(false);
       }
-      const salt = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const passHash = await hashPassword(password, salt);
-      accounts[key] = {
-        pseudo: cleanId,
-        city: city.trim() || 'Brazzaville',
-        hairStyle,
-        outfit,
-        salt,
-        passHash,
-        createdAt: new Date().toISOString(),
-      };
-      saveAccounts(accounts);
-      await actions.saveProfileData({
-        pseudo: cleanId,
-        city: city.trim() || 'Brazzaville',
-        hairStyle,
-        outfit,
-        isGuest: false,
-        onboarded: true,
-      });
-      setSuccess(`Profil « ${cleanId} » créé ! Ouverture du Dashboard...`);
-      setTimeout(() => actions.navigate('home'), 600);
-    } else {
-      const acc = accounts[key];
-      if (!acc) {
-        setError('Aucun compte trouvé avec ce pseudo. Créez d’abord votre profil.');
-        return;
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (mode === 'register') {
+        const cleanPseudo = pseudo.trim();
+        if (cleanPseudo.length < 2 || cleanPseudo.length > 24) {
+          setError('Le pseudonyme doit contenir entre 2 et 24 caractères.');
+          return;
+        }
+        const taken = await SupabaseService.isPseudoTaken(cleanPseudo);
+        if (taken) {
+          setError(`Le pseudonyme « ${cleanPseudo} » est déjà utilisé. Choisissez-en un autre.`);
+          return;
+        }
+
+        const { data, error: signUpErr } = await SupabaseService.signUpEmail(cleanEmail, password, {
+          pseudo: cleanPseudo,
+          displayName: displayName.trim() || cleanPseudo,
+          city: city.trim() || 'Brazzaville',
+        });
+
+        if (signUpErr) {
+          setError(translateAuthError(signUpErr));
+          return;
+        }
+
+        const user = data?.user;
+        const session = data?.session;
+
+        if (session && user) {
+          await actions.completeOnlineAuth(user, {
+            pseudo: cleanPseudo,
+            displayName: displayName.trim() || cleanPseudo,
+            city: city.trim() || 'Brazzaville',
+            hairStyle,
+            outfit,
+          });
+          setSuccess(`Compte « ${cleanPseudo} » créé et synchronisé ! Ouverture du Dashboard…`);
+          setTimeout(() => actions.navigate('home'), 650);
+        } else {
+          setSuccess(
+            'Compte créé avec succès ! Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous.'
+          );
+          setMode('login');
+        }
+      } else {
+        const { data, error: signInErr } = await SupabaseService.signInEmail(cleanEmail, password);
+        if (signInErr) {
+          setError(translateAuthError(signInErr));
+          return;
+        }
+        if (data?.user) {
+          await actions.completeOnlineAuth(data.user);
+          setSuccess('Connexion réussie ! Synchronisation de votre profil…');
+          setTimeout(() => actions.navigate('home'), 550);
+        }
       }
-      const passHash = await hashPassword(password, acc.salt);
-      if (passHash !== acc.passHash) {
-        setError('Mot de passe incorrect.');
-        return;
-      }
-      await actions.saveProfileData({
-        pseudo: acc.pseudo,
-        city: acc.city || 'Brazzaville',
-        hairStyle: acc.hairStyle || profile.hairStyle,
-        outfit: acc.outfit || profile.outfit,
-        isGuest: false,
-        onboarded: true,
-      });
-      setSuccess(`Bon retour, ${acc.pseudo} ! Ouverture du Dashboard...`);
-      setTimeout(() => actions.navigate('home'), 550);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -128,10 +128,16 @@ export function AuthScreen({ initialTab = 'register' }) {
   return (
     <>
       <div className="auth-backdrop" aria-hidden="true" />
-      <Screen label="Connexion et création de profil">
+      <Screen label="Connexion et inscription en ligne">
         <div className="auth-screen-wrap">
           <TopBar
-            title={mode === 'register' ? 'Créer mon profil' : 'Connexion'}
+            title={
+              mode === 'register'
+                ? 'Créer un compte en ligne'
+                : mode === 'forgot'
+                ? 'Mot de passe oublié'
+                : 'Connexion en ligne'
+            }
             onBack={() => actions.navigate(backTarget)}
           />
 
@@ -146,6 +152,7 @@ export function AuthScreen({ initialTab = 'register' }) {
                 className={`auth-tab ${mode === 'login' ? 'active' : ''}`}
                 onClick={() => {
                   setError('');
+                  setSuccess('');
                   setMode('login');
                 }}
               >
@@ -158,12 +165,19 @@ export function AuthScreen({ initialTab = 'register' }) {
                 className={`auth-tab ${mode === 'register' ? 'active' : ''}`}
                 onClick={() => {
                   setError('');
+                  setSuccess('');
                   setMode('register');
                 }}
               >
-                ✨ Créer mon profil
+                ✨ Inscription
               </button>
             </div>
+
+            {profile.accountMode === 'local' && profile.gamesPlayed > 0 && mode === 'register' && (
+              <div className="notice-box success" style={{ marginTop: 0, marginBottom: '10px' }}>
+                🔄 Votre progression locale ({profile.xp || 0} XP • {profile.gamesPlayed} parties) sera automatiquement fusionnée avec votre nouveau compte en ligne !
+              </div>
+            )}
 
             <div className="auth-grid">
               <div style={{ textAlign: 'center' }}>
@@ -173,7 +187,7 @@ export function AuthScreen({ initialTab = 'register' }) {
                   outfit={outfit}
                   barefoot={profile.barefoot !== undefined ? profile.barefoot : true}
                   supportFoot={profile.supportFoot}
-                  pseudo={identifier.trim() || 'Joueur'}
+                  pseudo={pseudo.trim() || profile.pseudo || 'Joueur'}
                 />
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center', marginTop: '4px' }}>
                   <img
@@ -188,126 +202,166 @@ export function AuthScreen({ initialTab = 'register' }) {
                   </span>
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  {mode === 'register' ? 'Personnalisez votre joueur' : 'Retrouvez votre progression'}
+                  {mode === 'register'
+                    ? 'Identité unique dans la communauté'
+                    : 'Retrouvez vos amis et votre progression'}
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="stack" style={{ gap: '10px' }}>
-                <div>
-                  <label className="field-label" htmlFor="auth-id">Pseudo joueur</label>
-                  <div className="auth-input-wrap">
-                    <span className="auth-input-icon" aria-hidden="true">👤</span>
-                    <input
-                      id="auth-id"
-                      type="text"
-                      className="auth-input"
-                      placeholder="Entrez votre pseudo"
-                      maxLength={24}
-                      value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                    />
-                  </div>
-                </div>
-
+              <form onSubmit={handleSubmit} className="stack" style={{ gap: '9px' }}>
                 {mode === 'register' && (
                   <>
                     <div>
-                      <label className="field-label" htmlFor="auth-city">Ville / Quartier (facultatif)</label>
+                      <label className="field-label" htmlFor="auth-pseudo">Pseudonyme unique</label>
                       <div className="auth-input-wrap">
-                        <span className="auth-input-icon" aria-hidden="true">📍</span>
+                        <span className="auth-input-icon" aria-hidden="true">🏷️</span>
                         <input
-                          id="auth-city"
+                          id="auth-pseudo"
                           type="text"
-                          className="auth-input"
-                          placeholder="Brazzaville, Pointe-Noire..."
+                          className="text-input"
                           maxLength={24}
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
+                          placeholder="Votre pseudo unique"
+                          value={pseudo}
+                          onChange={(e) => setPseudo(e.target.value)}
+                          required
                         />
                       </div>
                     </div>
 
-                    <div className="grid-2">
-                      <div>
-                        <label className="field-label" htmlFor="auth-hair">Coiffure</label>
-                        <select
-                          id="auth-hair"
-                          className="auth-input"
-                          style={{ paddingLeft: '12px', paddingRight: '10px' }}
-                          value={hairStyle}
-                          onChange={(e) => setHairStyle(e.target.value)}
-                        >
-                          <option value="afro">Afro</option>
-                          <option value="puffs">Macarons</option>
-                          <option value="braids">Tresses</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="field-label" htmlFor="auth-outfit">Tenue</label>
-                        <select
-                          id="auth-outfit"
-                          className="auth-input"
-                          style={{ paddingLeft: '12px', paddingRight: '10px' }}
-                          value={outfit}
-                          onChange={(e) => setOutfit(e.target.value)}
-                        >
-                          <option value="school">Uniforme</option>
-                          <option value="wax">Pagne Wax</option>
-                          <option value="sport">Maillot</option>
-                        </select>
+                    <div>
+                      <label className="field-label" htmlFor="auth-displayname">Nom public (optionnel)</label>
+                      <div className="auth-input-wrap">
+                        <span className="auth-input-icon" aria-hidden="true">👤</span>
+                        <input
+                          id="auth-displayname"
+                          type="text"
+                          className="text-input"
+                          maxLength={28}
+                          placeholder="Votre prénom ou nom"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                        />
                       </div>
                     </div>
                   </>
                 )}
 
                 <div>
-                  <label className="field-label" htmlFor="auth-pass">Mot de passe</label>
+                  <label className="field-label" htmlFor="auth-email">Adresse e-mail</label>
                   <div className="auth-input-wrap">
-                    <span className="auth-input-icon" aria-hidden="true">🔒</span>
+                    <span className="auth-input-icon" aria-hidden="true">✉️</span>
                     <input
-                      id="auth-pass"
-                      type={showPass ? 'text' : 'password'}
-                      className="auth-input"
-                      placeholder="Minimum 4 caractères"
-                      maxLength={40}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      id="auth-email"
+                      type="email"
+                      className="text-input"
+                      autoComplete="email"
+                      placeholder="vous@exemple.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
                     />
-                    <button
-                      type="button"
-                      className="auth-eye-btn"
-                      aria-label={showPass ? 'Masquer' : 'Afficher'}
-                      onClick={() => setShowPass((v) => !v)}
-                    >
-                      {showPass ? '🙈' : '👁️'}
-                    </button>
                   </div>
                 </div>
 
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    fontSize: '0.78rem',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    fontWeight: 700,
-                  }}
+                {mode !== 'forgot' && (
+                  <div>
+                    <label className="field-label" htmlFor="auth-pass">Mot de passe (6+ caractères)</label>
+                    <div className="auth-input-wrap">
+                      <span className="auth-input-icon" aria-hidden="true">🔒</span>
+                      <input
+                        id="auth-pass"
+                        type={showPass ? 'text' : 'password'}
+                        className="text-input"
+                        autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="auth-pass-toggle"
+                        onClick={() => setShowPass((v) => !v)}
+                        aria-label="Afficher le mot de passe"
+                      >
+                        {showPass ? '🙈' : '👁️'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {mode === 'register' && (
+                  <div className="grid-2" style={{ gap: '8px' }}>
+                    <div>
+                      <label className="field-label" htmlFor="auth-city">Ville</label>
+                      <input
+                        id="auth-city"
+                        type="text"
+                        className="text-input"
+                        maxLength={24}
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="auth-hair">Coiffure</label>
+                      <select
+                        id="auth-hair"
+                        className="text-input"
+                        value={hairStyle}
+                        onChange={(e) => setHairStyle(e.target.value)}
+                      >
+                        <option value="afro">Afro</option>
+                        <option value="puffs">Macarons</option>
+                        <option value="braids">Tresses</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {mode === 'login' && (
+                  <div style={{ textAlign: 'right' }}>
+                    <button
+                      type="button"
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--sky)',
+                        fontWeight: 800,
+                        fontSize: '0.78rem',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => {
+                        setError('');
+                        setSuccess('');
+                        setMode('forgot');
+                      }}
+                    >
+                      Mot de passe oublié ?
+                    </button>
+                  </div>
+                )}
+
+                {error && <div className="notice-box error" style={{ marginTop: 0 }}>{error}</div>}
+                {success && <div className="notice-box success" style={{ marginTop: 0 }}>{success}</div>}
+
+                <button type="submit" className="btn btn-congo-green" disabled={busy}>
+                  {busy
+                    ? '⏳ Traitement…'
+                    : mode === 'register'
+                    ? '✨ CRÉER MON COMPTE EN LIGNE'
+                    : mode === 'forgot'
+                    ? '📧 ENVOYER LE LIEN'
+                    : '🚀 ME CONNECTER'}
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: '40px', fontSize: '0.82rem' }}
+                  onClick={actions.enterLocalMode}
                 >
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                  />
-                  Se souvenir de moi sur cet appareil
-                </label>
-
-                {error && <div className="notice-box error">{error}</div>}
-                {success && <div className="notice-box success">{success}</div>}
-
-                <button type="submit" className="btn btn-congo-green btn-hero-play">
-                  {mode === 'register' ? '✨ CRÉER MON PROFIL' : '🚪 SE CONNECTER'}
+                  🎮 Jouer en Mode Local (sans compte)
                 </button>
               </form>
             </div>

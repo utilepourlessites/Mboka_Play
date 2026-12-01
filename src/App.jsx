@@ -14,9 +14,11 @@ import { AuthScreen } from './screens/AuthScreen.jsx';
 import { EnvironmentsScreen } from './screens/EnvironmentsScreen.jsx';
 import { MissionsScreen } from './screens/MissionsScreen.jsx';
 import { CompetitionScreen } from './screens/CompetitionScreen.jsx';
+import { CommunityScreen } from './screens/CommunityScreen.jsx';
 import { PauseModal } from './components/PauseModal.jsx';
 import { SplashScreen } from './components/SplashScreen.jsx';
 import { PWABanners } from './components/PWABanners.jsx';
+import { InvitationToast } from './components/InvitationToast.jsx';
 import { BottomNav } from './components/ui/Primitives.jsx';
 import { PWAService } from './services/PWAService.js';
 
@@ -35,6 +37,7 @@ const SCREENS = {
   environments: EnvironmentsScreen,
   missions: MissionsScreen,
   competition: CompetitionScreen,
+  community: CommunityScreen,
 };
 
 function MaluloRouter() {
@@ -82,6 +85,7 @@ function MaluloRouter() {
         />
       )}
       <PWABanners currentScreen={state.screen} />
+      <InvitationToast />
       <ActiveScreen />
       {showBottomNav && (
         <BottomNav
