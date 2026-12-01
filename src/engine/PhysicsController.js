@@ -8,6 +8,7 @@ export class PhysicsController {
     this.MIN_SPEED = 1.6;
     this.MAX_THROW_SPEED = 6.7;
     this.MAX_PUSH_SPEED = 7.0;
+    this.MAX_POWER = 2.0; // 200% de puissance max pour atteindre toutes les cases lointaines
   }
 
   getMaxSpeed(phase) {
@@ -15,7 +16,7 @@ export class PhysicsController {
   }
 
   computeLaunchVelocity(angleBoard, power01, phase) {
-    const p = Math.max(0.02, Math.min(1, Number(power01) || 0.02));
+    const p = Math.max(0.02, Math.min(this.MAX_POWER, Number(power01) || 0.02));
     const maxSpd = this.getMaxSpeed(phase);
     const spd = this.MIN_SPEED + p * (maxSpd - this.MIN_SPEED);
     return {
@@ -25,19 +26,24 @@ export class PhysicsController {
     };
   }
 
+  estimateDistance(power01, phase) {
+    const { speed } = this.computeLaunchVelocity(0, power01, phase);
+    return (speed * speed) / (2 * this.FRICTION);
+  }
+
   computeIdealShot(originX, originY, targetX, targetY, phase) {
     const dx = targetX - originX;
     const dy = targetY - originY;
     const dist = Math.max(0.42, Math.hypot(dx, dy));
     const idealSpeed = Math.sqrt(2 * this.FRICTION * dist);
     const maxSpd = this.getMaxSpeed(phase);
-    const power = Math.max(0.07, Math.min(0.95, (idealSpeed - this.MIN_SPEED) / (maxSpd - this.MIN_SPEED)));
+    const power = Math.max(0.07, Math.min(1.92, (idealSpeed - this.MIN_SPEED) / (maxSpd - this.MIN_SPEED)));
     return {
       angle: Math.atan2(dy, dx),
       dist,
       power,
-      sweetMin: Math.max(0, power - 0.09),
-      sweetMax: Math.min(1, power + 0.09),
+      sweetMin: Math.max(0, power - 0.1),
+      sweetMax: Math.min(this.MAX_POWER, power + 0.1),
     };
   }
 

@@ -253,6 +253,26 @@ export class RuleTestSuite {
       assert(eng.pebble.cellId === 1 && eng.phase === 'HOP', 'Lancer sur parcours personnalisé doit réussir');
     });
 
+    test('Puissance étendue à 200% : atteint la case lointaine 8 sur Terrain B', () => {
+      const eng = new MaluloEngine({ variant: 'classic', boardType: 'B', penalties: true });
+      eng.players[0].targetLevel = 8;
+      eng.targetThrowCellId = 8;
+      const ideal = eng.getIdealShotParams();
+      assert(ideal.power > 1.0 && ideal.power <= 2.0, `Puissance idéale case 8 attendue > 100% (reçu ${Math.round(ideal.power * 100)}%)`);
+      eng.launchPebble(ideal.angle, ideal.power);
+      settleStone(eng);
+      assert(eng.pebble.cellId === 8, `Attendu case 8, reçu ${eng.pebble.cellId}`);
+      assert(eng.phase === 'HOP', `Attendu phase HOP après lancer 200%, reçu ${eng.phase}`);
+    });
+
+    test('Puissance 200% (2.0) lance plus loin que 100% (1.0)', () => {
+      const eng1 = new MaluloEngine({ variant: 'classic', boardType: 'B' });
+      const eng2 = new MaluloEngine({ variant: 'classic', boardType: 'B' });
+      const d1 = eng1.physics.estimateDistance(1.0, 'THROW');
+      const d2 = eng2.physics.estimateDistance(2.0, 'THROW');
+      assert(d2 > d1 * 2, `Distance à 200% (${d2.toFixed(2)}) doit dépasser largement 100% (${d1.toFixed(2)})`);
+    });
+
     return results;
   }
 }

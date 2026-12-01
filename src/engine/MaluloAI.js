@@ -39,7 +39,7 @@ export class MaluloAI {
         this.level <= 1 ? 0.2 : this.level <= 2 ? 0.075 : this.level <= 3 ? 0.02 : this.level <= 4 ? 0.008 : 0.003;
 
       const angle = ideal.angle + (Math.random() * 2 - 1) * angleJitter;
-      const power = Math.max(0.06, Math.min(0.96, ideal.power + (Math.random() * 2 - 1) * powerJitter));
+      const power = Math.max(0.06, Math.min(1.92, ideal.power + (Math.random() * 2 - 1) * powerJitter));
       return { type: 'SHOT', angle, power, targetPos: ideal.targetPos };
     }
 

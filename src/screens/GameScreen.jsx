@@ -67,11 +67,11 @@ export function GameScreen() {
           if (keysRef.current.right || keysRef.current.down) aimRef.current.angleBoard += rotSpd * dt;
         }
 
-        // Oscillating power charge
+        // Oscillating power charge (0% -> 200%)
         if (aimRef.current.active && aimRef.current.source !== 'ai') {
-          aimRef.current.power += aimRef.current.dir * dt * 1.15;
-          if (aimRef.current.power >= 1) {
-            aimRef.current.power = 1;
+          aimRef.current.power += aimRef.current.dir * dt * 1.45;
+          if (aimRef.current.power >= 2) {
+            aimRef.current.power = 2;
             aimRef.current.dir = -1;
           } else if (aimRef.current.power <= 0.04) {
             aimRef.current.power = 0.04;
@@ -80,8 +80,8 @@ export function GameScreen() {
           const pct = Math.round(aimRef.current.power * 100);
           const fillEl = document.getElementById('power-fill-bar');
           const pctEl = document.getElementById('power-pct-txt');
-          if (fillEl) fillEl.style.width = `${pct}%`;
-          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (fillEl) fillEl.style.width = `${Math.min(100, pct / 2)}%`;
+          if (pctEl) pctEl.textContent = `${pct}%${pct > 100 ? ' 🔥' : ''}`;
         }
       }
 
@@ -465,19 +465,20 @@ export function GameScreen() {
       <div className="controls-dock">
         <div className="power-box">
           <div className="power-head">
-            <span>PUISSANCE</span>
-            <span id="power-pct-txt">{powerUI.pct}%</span>
+            <span>PUISSANCE (0–200%)</span>
+            <span id="power-pct-txt">{powerUI.pct}%{powerUI.pct > 100 ? ' 🔥' : ''}</span>
           </div>
           <div className="power-track">
+            <span className="power-mid-tick" title="100%" aria-hidden="true" />
             <div
               className="power-sweetspot"
               style={{
                 opacity: powerUI.showSweet ? 1 : 0,
-                left: `${powerUI.sweetMin * 100}%`,
-                width: `${(powerUI.sweetMax - powerUI.sweetMin) * 100}%`,
+                left: `${(powerUI.sweetMin / 2) * 100}%`,
+                width: `${((powerUI.sweetMax - powerUI.sweetMin) / 2) * 100}%`,
               }}
             />
-            <div id="power-fill-bar" className="power-fill" style={{ width: `${powerUI.pct}%` }} />
+            <div id="power-fill-bar" className="power-fill" style={{ width: `${Math.min(100, powerUI.pct / 2)}%` }} />
           </div>
         </div>
 

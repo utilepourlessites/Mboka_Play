@@ -1249,7 +1249,17 @@ input:focus-visible {
 .power-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #2aa86b 0%, #f4c145 58%, #e04d43 100%);
+  background: linear-gradient(90deg, #2aa86b 0%, #f4c145 48%, #f97316 74%, #dc241f 100%);
+}
+.power-mid-tick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(36, 23, 17, 0.45);
+  z-index: 2;
+  pointer-events: none;
 }
 
 .dock-actions { display: flex; gap: 7px; flex-shrink: 0; }

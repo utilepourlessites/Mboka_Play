@@ -759,10 +759,11 @@ export class BoardRenderer {
     const maxSpd = engine.getMaxLaunchSpeed();
 
     let lenPx;
+    let estCells = 0;
     if (aimState.active) {
-      const spd = engine.MIN_SPEED + aimState.power * (maxSpd - engine.MIN_SPEED);
-      const estCells = (spd * spd) / (2 * engine.FRICTION);
-      lenPx = Math.min(board.view.scale * 2.2, Math.max(26, estCells * board.view.scale * 0.85));
+      const spd = engine.MIN_SPEED + Math.min(2, aimState.power) * (maxSpd - engine.MIN_SPEED);
+      estCells = (spd * spd) / (2 * engine.FRICTION);
+      lenPx = Math.min(board.view.scale * 3.4, Math.max(26, estCells * board.view.scale * 0.85));
     } else {
       lenPx = Math.max(30, board.view.scale * 0.56);
     }
@@ -777,7 +778,7 @@ export class BoardRenderer {
         : 'rgba(30,41,59,0.72)'
       : inSweet
         ? '#37c27d'
-        : aimState.power < 0.78
+        : aimState.power < 1.0
           ? '#f4c145'
           : '#e04d43';
 
@@ -791,6 +792,18 @@ export class BoardRenderer {
     ctx.lineTo(ex, ey);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    if (aimState.active && estCells > 0) {
+      const landBx = engine.pebble.x + Math.cos(aimState.angleBoard) * estCells;
+      const landBy = engine.pebble.y + Math.sin(aimState.angleBoard) * estCells;
+      const landPt = board.boardToScreen(landBx, landBy);
+      ctx.beginPath();
+      ctx.arc(landPt.x, landPt.y, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = inSweet ? 'rgba(55, 194, 125, 0.35)' : 'rgba(251, 222, 74, 0.25)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
     const head = 10.5;
     ctx.fillStyle = color;

@@ -169,6 +169,15 @@ export class ThreeBoardRenderer {
     this.coachRing.visible = false;
     this.dynamicGroup.add(this.coachRing);
 
+    // Landing prediction ring when charging power (0-200%)
+    const landGeo = new THREE.RingGeometry(0.1, 0.16, 20);
+    landGeo.rotateX(-Math.PI / 2);
+    this.landingMat = new THREE.MeshBasicMaterial({ color: 0xfbde4a, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+    this.landingRing = new THREE.Mesh(landGeo, this.landingMat);
+    this.landingRing.position.y = 0.035;
+    this.landingRing.visible = false;
+    this.dynamicGroup.add(this.landingRing);
+
     // 3D Articulated Character
     this.avatarGroup = new THREE.Group();
     const skinMat = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.65 });
@@ -640,10 +649,23 @@ export class ThreeBoardRenderer {
     if (showAim) {
       this.aimGroup.position.set(engine.pebble.x - cx0, 0.06, engine.pebble.y - cy0);
       this.aimGroup.rotation.y = Math.PI / 2 - aimState.angleBoard;
-      const len = aimState.active ? 0.55 + aimState.power * 1.45 : 0.72;
+      const len = aimState.active ? 0.55 + Math.min(2, aimState.power) * 1.1 : 0.72;
       this.aimGroup.scale.set(1, 1, len);
       const inSweet = aimState.power >= aimState.sweetMin && aimState.power <= aimState.sweetMax;
-      this.aimMat.color.setHex(!aimState.active ? 0xfff8ec : inSweet ? 0x009543 : aimState.power < 0.78 ? 0xfbde4a : 0xdc241f);
+      const hex = !aimState.active ? 0xfff8ec : inSweet ? 0x009543 : aimState.power < 1.0 ? 0xfbde4a : 0xdc241f;
+      this.aimMat.color.setHex(hex);
+      if (aimState.active && engine.physics && typeof engine.physics.estimateDistance === 'function') {
+        const dist = engine.physics.estimateDistance(aimState.power, engine.phase);
+        const lx = engine.pebble.x + Math.cos(aimState.angleBoard) * dist - cx0;
+        const lz = engine.pebble.y + Math.sin(aimState.angleBoard) * dist - cy0;
+        this.landingRing.visible = true;
+        this.landingRing.position.set(lx, 0.035, lz);
+        this.landingMat.color.setHex(hex);
+      } else {
+        this.landingRing.visible = false;
+      }
+    } else {
+      this.landingRing.visible = false;
     }
 
     if (visualCfg.coachGuide && showAim && aimState.source !== 'ai') {
