@@ -109,7 +109,8 @@ export function GameScreen() {
         return;
       }
       if (e.code === 'KeyR' && !paused) {
-        actions.startLocalOrAIGame(state.selectedMode);
+        // Recommencer passe par le menu Pause (confirmation obligatoire, aucune perte accidentelle)
+        actions.setPaused(true);
         return;
       }
       if (overlayMode === 'turn' && (e.code === 'Space' || e.code === 'Enter')) {

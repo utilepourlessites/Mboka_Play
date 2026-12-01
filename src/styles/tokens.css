@@ -1703,3 +1703,141 @@ input:focus-visible {
     grid-template-columns: 0.9fr 1.1fr;
   }
 }
+
+/* ==========================================================================
+   MBOKA PLAY — Scène 3D d'accueil, cartes de jeux illustrées, aperçu 3D
+   ========================================================================== */
+.hero-tagline {
+  margin: 6px auto 0;
+  display: inline-block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.05rem, 4.2vw, 1.45rem);
+  color: #fffbf4;
+  background: linear-gradient(180deg, #c92b24 0%, #991812 100%);
+  border: 2px solid #fbde4a;
+  border-radius: 14px;
+  padding: 4px 14px;
+  box-shadow: 0 4px 12px rgba(20, 12, 6, 0.35);
+}
+
+.hero-window--3d {
+  background-image: none;
+  background: linear-gradient(180deg, #8fd3ff 0%, #f0c89a 70%, #c0622f 100%);
+  height: clamp(230px, 42vh, 400px);
+  min-height: 0;
+}
+.hero-3d-stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.hero-3d-stage.is-ready { opacity: 1; }
+.hero-3d-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .hero-window--3d { height: clamp(220px, 46vw + 60px, 330px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero-window--3d { height: 62vh; }
+}
+
+.game-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 340px) {
+  .game-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 118px;
+  padding: 7px 5px 8px;
+  border-radius: 14px;
+  border: 2px solid var(--border-soft);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.game-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }
+.game-card:active { transform: translateY(0) scale(0.98); }
+.game-card.is-selected {
+  border: 2.5px solid var(--congo-green);
+  background: rgba(0, 149, 67, 0.1);
+}
+.game-card-thumb {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px rgba(110, 70, 38, 0.25);
+}
+.board-thumb { display: block; border-radius: 8px; }
+.game-card-name {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.game-card-meta { font-size: 0.66rem; color: var(--text-muted); font-weight: 700; }
+.game-card-cta { font-size: 0.64rem; color: var(--congo-green); font-weight: 800; }
+
+.preview-stage {
+  width: 100%;
+  height: clamp(190px, 34vh, 290px);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid #c47b42;
+  margin-bottom: 10px;
+  position: relative;
+  background: #b35f34;
+}
+.preview-stage canvas { width: 100%; height: 100%; display: block; }
+.preview-mode-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: 1px solid rgba(251, 222, 74, 0.7);
+  background: rgba(20, 14, 10, 0.78);
+  color: #fbde4a;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 30px;
+}
+.preview-rule-list {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 0.78rem;
+  color: var(--text-main);
+  line-height: 1.45;
+}
+.preview-confidence {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(201, 125, 14, 0.15);
+  color: var(--gold-dark);
+  margin-bottom: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card, .hero-3d-stage { transition: none !important; }
+}

@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
 import { getVariantConfig, listVariants } from '../engine/VariantsCatalog.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
 import { GamePreviewModal } from '../components/GamePreviewModal.jsx';
+import { HomeCourtyard3D } from '../components/HomeCourtyard3D.jsx';
+import { BoardThumbnail } from '../components/BoardThumbnail.jsx';
 
 export function HomeScreen() {
   const { state, actions } = useMalulo();
   const { profile, settings, onlineReady } = state;
   const [previewVariant, setPreviewVariant] = useState(null);
+  const [hero3DFailed, setHero3DFailed] = useState(false);
+  const handleHero3DUnavailable = useCallback(() => setHero3DFailed(true), []);
+  // La scène 3D d'accueil suit le mode de rendu choisi (2D Performance = image légère)
+  const use3DHero = settings.renderMode !== '2d' && !hero3DFailed;
 
   const variants = listVariants();
   const activeVariant = getVariantConfig(settings.variant || 'classic');
@@ -49,14 +55,22 @@ export function HomeScreen() {
             <h1 className="hero-title" style={{ margin: 0, lineHeight: 1.05 }}>MBOKA PLAY</h1>
           </div>
         </div>
+        <p className="hero-tagline">Les jeux de notre enfance reviennent !</p>
         <p className="hero-subtitle">Une plateforme. Plusieurs jeux. Des souvenirs à partager.</p>
       </div>
 
       <div className="home-main-grid">
         <div>
-          <div className="hero-window" role="img" aria-label="Cour africaine MBOKA PLAY à Brazzaville">
-            <span className="hero-window-badge">🇨🇬 Brazzaville • Marelle &amp; Jeux Traditionnels</span>
-          </div>
+          {use3DHero ? (
+            <div className="hero-window hero-window--3d" role="img" aria-label="Cour congolaise en 3D : maisons, palmiers et enfants qui jouent à la marelle">
+              <HomeCourtyard3D quality={settings.graphicsQuality || 'high'} onUnavailable={handleHero3DUnavailable} />
+              <span className="hero-window-badge">🇨🇬 Brazzaville • La cour des jeux</span>
+            </div>
+          ) : (
+            <div className="hero-window" role="img" aria-label="Cour africaine MBOKA PLAY à Brazzaville">
+              <span className="hero-window-badge">🇨🇬 Brazzaville • Marelle &amp; Jeux Traditionnels</span>
+            </div>
+          )}
 
           <div className="profile-mini-bar">
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -110,44 +124,30 @@ export function HomeScreen() {
             Touchez une carte pour ouvrir la <strong>prévisualisation animée</strong> de son terrain :
           </p>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '7px',
-              marginBottom: '11px',
-            }}
-          >
+          <div className="game-card-grid">
             {variants.map((v) => {
               const isSelected = (settings.variant || 'classic') === v.id;
               return (
                 <button
                   key={v.id}
                   type="button"
+                  className={`game-card ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => setPreviewVariant(v)}
-                  style={{
-                    padding: '8px 6px',
-                    borderRadius: '13px',
-                    border: isSelected ? '2.5px solid var(--congo-green)' : '2px solid var(--border-soft)',
-                    background: isSelected ? 'rgba(0, 149, 67, 0.12)' : 'var(--bg-surface)',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    color: 'var(--text-main)',
-                  }}
+                  aria-label={`Aperçu de ${v.name}`}
                 >
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.82rem', fontWeight: 700 }}>
-                    {v.shortName}
+                  <span className="game-card-thumb">
+                    <BoardThumbnail
+                      boardType={v.defaultBoard}
+                      sand={v.defaultBoard === 'C'}
+                      highlightDoubles={v.usesDoubleCells}
+                      size={58}
+                    />
                   </span>
-                  <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-                    {v.cellsCount} cases • {v.defaultBoard}
+                  <span className="game-card-name">{v.shortName}</span>
+                  <span className="game-card-meta">
+                    {v.cellsCount} cases • {v.minPlayers}–{v.maxPlayers} j.
                   </span>
-                  <span style={{ fontSize: '0.62rem', color: 'var(--congo-green)', fontWeight: 800 }}>
-                    👁 Aperçu
-                  </span>
+                  <span className="game-card-cta">👁 Aperçu</span>
                 </button>
               );
             })}

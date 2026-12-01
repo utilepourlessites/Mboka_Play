@@ -1,13 +1,36 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BoardManager } from '../engine/BoardManager.js';
 import { BoardRenderer } from '../renderers/BoardRenderer.js';
+import { ThreeBoardRenderer } from '../renderers/ThreeBoardRenderer.js';
 import { listVariants } from '../engine/VariantsCatalog.js';
 
 /**
+ * Résumé de règles construit UNIQUEMENT à partir des champs du catalogue
+ * (aucune règle inventée). Les zones non vérifiées restent signalées « À confirmer ».
+ */
+function buildRuleSummary(v) {
+  const rules = [];
+  if (v.mechanic === 'push') {
+    rules.push('Lancer le caillou en case 1, puis le pousser au pied d’appui de case en case jusqu’à la sortie.');
+  } else {
+    rules.push(`Lancer le caillou progressivement sur les cases 1 à ${v.cellsCount}.`);
+  }
+  if (v.usesDoubleCells) rules.push('1 pied sur les cases simples, 2 pieds sur les cases doubles.');
+  else rules.push('Saut à cloche-pied sur chaque case.');
+  if (v.avoidStoneCell) rules.push('Ne jamais poser le pied sur la case du caillou : on saute par-dessus.');
+  if (v.requiresPickupOnReturn) rules.push('Au retour, ramasser le caillou sans perdre l’équilibre.');
+  if (v.xRule === 'blockEnemy') rules.push('Un parcours réussi permet de conquérir une case X, interdite aux adversaires.');
+  if (v.xRule === 'suweHome') rules.push('Chaque parcours réussi conquiert une Maison : seul son propriétaire peut s’y reposer sur 2 pieds.');
+  rules.push('Faute si le caillou touche une ligne, sort du terrain ou tombe dans la mauvaise case.');
+  return rules;
+}
+
+/**
  * GamePreviewModal — Fenêtre de prévisualisation dynamique MBOKA PLAY (Section 6).
- * Affiche une simulation visuelle animée sur le VÉRITABLE plateau de la variante choisie,
- * avec avatar de démonstration sautillant sur les vraies cases, résumé des règles,
- * joueurs compatibles et boutons « Voir les règles », « Choisir ce jeu » et « Retour ».
+ * Simulation animée sur le VÉRITABLE plateau de la variante choisie, dans la cour 3D
+ * (ou en 2D Performance), avec avatar de démonstration, résumé des règles, joueurs
+ * compatibles et boutons « Voir les règles », « Choisir ce jeu » et « Retour ».
+ * Changer de jeu recrée entièrement la simulation : aucune donnée de l'ancien jeu ne reste.
  */
 export function GamePreviewModal({
   variant,
@@ -20,19 +43,48 @@ export function GamePreviewModal({
 }) {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
+  const [view, setView] = useState(settings.renderMode === '2d' ? '2d' : '3d');
+  const [failed3D, setFailed3D] = useState(false);
+  const effectiveView = view === '3d' && !failed3D ? '3d' : '2d';
+
+  // Fermer avec Échap
+  useEffect(() => {
+    if (!variant) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [variant, onClose]);
 
   useEffect(() => {
-    if (!variant) return;
+    if (!variant) return undefined;
     const canvas = canvasRef.current;
     const stage = stageRef.current;
-    if (!canvas || !stage) return;
+    if (!canvas || !stage) return undefined;
 
     const board = new BoardManager(variant.defaultBoard);
-    const renderer = new BoardRenderer(canvas, stage);
+    let renderer;
+    if (effectiveView === '3d') {
+      try {
+        renderer = new ThreeBoardRenderer(canvas, stage, settings.graphicsQuality === 'high' ? 'medium' : settings.graphicsQuality || 'medium');
+      } catch (_) {
+        setFailed3D(true);
+        return undefined;
+      }
+    } else {
+      renderer = new BoardRenderer(canvas, stage);
+    }
     renderer.resize(board);
 
     const onResize = () => renderer.resize(board);
-    window.addEventListener('resize', onResize);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(onResize);
+      ro.observe(stage);
+    } else {
+      window.addEventListener('resize', onResize);
+    }
 
     // Mini simulation déterministe sur le vrai plateau de cette variante
     const demoPath = board.sequence;
@@ -66,15 +118,24 @@ export function GamePreviewModal({
     );
 
     const stonePos = board.getZoneCenter(1);
+    let celebrateHold = 0;
 
     const frame = (now) => {
       const dt = Math.min(0.05, (now - prevTs) / 1000);
       prevTs = now;
 
-      hopT += dt * 1.35;
-      if (hopT >= 1) {
-        hopT = 0;
-        pathIdx = (pathIdx + 1) % (demoPath.length - 1);
+      if (celebrateHold > 0) {
+        celebrateHold -= dt;
+      } else {
+        hopT += dt * 1.35;
+        if (hopT >= 1) {
+          hopT = 0;
+          pathIdx = (pathIdx + 1) % (demoPath.length - 1);
+          if (pathIdx === demoPath.length - 2 && typeof renderer.triggerCheer === 'function') {
+            renderer.triggerCheer(1.4);
+          }
+          if (pathIdx === 0) celebrateHold = 0.6;
+        }
       }
 
       const fromId = demoPath[pathIdx];
@@ -112,7 +173,7 @@ export function GamePreviewModal({
           onOneFoot: !isDouble && toId !== 0 && toId !== 99,
           stance: isDouble ? 'twoFeet' : 'oneFoot',
           supportFoot: demoPlayer.supportFoot,
-          hopping: true,
+          hopping: celebrateHold <= 0,
           hopT,
           landSquashT: 0,
           kickT: 0,
@@ -135,17 +196,33 @@ export function GamePreviewModal({
     rafId = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', onResize);
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', onResize);
+      if (typeof renderer.dispose === 'function') renderer.dispose();
+      // Libère immédiatement le contexte WebGL (le canvas est recréé à chaque jeu via sa clé)
+      if (renderer.renderer && typeof renderer.renderer.forceContextLoss === 'function') {
+        renderer.renderer.forceContextLoss();
+      }
     };
-  }, [variant, settings, profile]);
+  }, [variant, settings, profile, effectiveView]);
 
   if (!variant) return null;
 
   const allVariants = listVariants();
+  const rules = buildRuleSummary(variant);
+  const toConfirm = /confirmer/i.test(variant.confidence || '') || /confirmer/i.test(variant.region || '');
 
   return (
-    <div className="modal-bg" role="dialog" aria-modal="true" aria-label={`Prévisualisation de ${variant.name}`}>
-      <div className="wood-panel" style={{ width: '100%', maxWidth: '520px', margin: 0, maxHeight: '92dvh', overflowY: 'auto' }}>
+    <div
+      className="modal-bg"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Prévisualisation de ${variant.name}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="wood-panel" style={{ width: '100%', maxWidth: '560px', margin: 0, maxHeight: '92dvh', overflowY: 'auto' }}>
         <div className="wood-panel-banner">🎮 Aperçu : {variant.name}</div>
 
         {/* Sélecteur rapide pour changer de jeu et actualiser toute la prévisualisation */}
@@ -155,7 +232,8 @@ export function GamePreviewModal({
               key={v.id}
               type="button"
               className={`pill ${v.id === variant.id ? 'active' : ''}`}
-              style={{ flex: '0 1 auto', minWidth: 'auto', padding: '5px 10px', fontSize: '0.74rem' }}
+              style={{ flex: '0 1 auto', minWidth: 'auto', padding: '6px 11px', fontSize: '0.76rem', minHeight: '34px' }}
+              aria-pressed={v.id === variant.id}
               onClick={() => onSelectOther(v)}
             >
               {v.shortName}
@@ -164,20 +242,8 @@ export function GamePreviewModal({
         </div>
 
         {/* Simulation animée sur le véritable plateau du jeu sélectionné */}
-        <div
-          ref={stageRef}
-          style={{
-            width: '100%',
-            height: '205px',
-            borderRadius: '14px',
-            overflow: 'hidden',
-            border: '2.5px solid #c47b42',
-            marginBottom: '10px',
-            position: 'relative',
-            background: '#b35f34',
-          }}
-        >
-          <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
+        <div ref={stageRef} className="preview-stage">
+          <canvas key={`${variant.id}_${effectiveView}`} ref={canvasRef} />
           <div
             style={{
               position: 'absolute',
@@ -193,11 +259,27 @@ export function GamePreviewModal({
           >
             Simulation • Terrain {variant.defaultBoard} ({variant.cellsCount} cases)
           </div>
+          {!failed3D && (
+            <button
+              type="button"
+              className="preview-mode-toggle"
+              onClick={() => setView((v) => (v === '3d' ? '2d' : '3d'))}
+              aria-label={effectiveView === '3d' ? 'Passer l’aperçu en 2D' : 'Passer l’aperçu en 3D'}
+            >
+              {effectiveView === '3d' ? '🗺️ Vue 2D' : '🧊 Vue 3D'}
+            </button>
+          )}
         </div>
 
-        <p style={{ margin: '0 0 8px', fontSize: '0.82rem', color: 'var(--text-main)', lineHeight: 1.45 }}>
+        {toConfirm && <span className="preview-confidence">ⓘ {variant.confidence}</span>}
+        <p style={{ margin: '0 0 6px', fontSize: '0.82rem', color: 'var(--text-main)', lineHeight: 1.45 }}>
           {variant.description}
         </p>
+        <ul className="preview-rule-list">
+          {rules.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
 
         <div
           style={{
@@ -211,7 +293,7 @@ export function GamePreviewModal({
           <div style={{ background: 'var(--bg-input)', padding: '7px 9px', borderRadius: '10px' }}>
             <strong style={{ color: 'var(--congo-green)', display: 'block' }}>Joueurs &amp; Modes</strong>
             <span style={{ color: 'var(--text-muted)' }}>
-              {variant.minPlayers} à {variant.maxPlayers} joueurs • Solo, Local, IA
+              {variant.minPlayers} à {variant.maxPlayers} joueurs • {variant.minPlayers <= 1 ? 'Solo, ' : ''}Local, IA
             </span>
           </div>
           <div style={{ background: 'var(--bg-input)', padding: '7px 9px', borderRadius: '10px' }}>

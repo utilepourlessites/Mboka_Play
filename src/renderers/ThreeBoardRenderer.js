@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CourtyardKit, animatePerson, disposeKit, SKIN_TONES, WAX_COLORS } from './CourtyardKit.js';
 
 const ENV_PALETTES = {
   traditional: {
@@ -303,131 +304,108 @@ export class ThreeBoardRenderer {
     while (this.envGroup.children.length) this.envGroup.remove(this.envGroup.children[0]);
     while (this.spectatorsGroup.children.length) this.spectatorsGroup.remove(this.spectatorsGroup.children[0]);
     this.spectators = [];
+    if (this.kit) disposeKit(this.kit);
+    const kit = new CourtyardKit(this.quality);
+    this.kit = kit;
 
     const pal = ENV_PALETTES[envId] || ENV_PALETTES.traditional;
     this.scene.background = new THREE.Color(pal.sky);
-    this.scene.fog = new THREE.Fog(pal.fog, 14, 34);
+    this.scene.fog = new THREE.Fog(pal.fog, 16, 38);
     this.sunLight.color.setHex(pal.sun);
 
-    // Grand sol de cour africaine
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(22, 36),
-      new THREE.MeshStandardMaterial({ color: pal.ground, roughness: 0.92, metalness: 0.02 })
+    // Grand sol de cour africaine (terre battue texturée)
+    const groundHex = `#${new THREE.Color(pal.ground).getHexString()}`;
+    const ground = kit.mesh(
+      new THREE.CircleGeometry(24, 40),
+      kit.mat(0xffffff, { roughness: 0.94, map: kit.groundTexture(groundHex) }),
+      { cast: false, receive: true }
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
     this.envGroup.add(ground);
 
-    // 6 maisons 3D autour de la cour (loin du plateau pour ne jamais masquer une case)
+    // Maisons congolaises autour de la cour (loin du plateau pour ne jamais masquer une case)
     const houseSlots = [
-      { x: -6.8, z: -5.8, rot: 0.32, w: 3.1, h: 2.1, d: 2.4 },
-      { x: -1.8, z: -7.2, rot: 0.04, w: 3.4, h: 2.3, d: 2.5 },
-      { x: 3.2, z: -7.0, rot: -0.1, w: 3.2, h: 2.0, d: 2.4 },
-      { x: 7.0, z: -4.6, rot: -0.58, w: 3.0, h: 2.2, d: 2.3 },
-      { x: -7.4, z: -0.4, rot: 1.38, w: 2.9, h: 2.0, d: 2.3 },
-      { x: 7.4, z: 0.6, rot: -1.42, w: 2.9, h: 2.1, d: 2.3 },
+      { x: -7.0, z: -6.2, rot: 0.42, w: 3.2, h: 2.1 },
+      { x: -2.0, z: -7.8, rot: 0.06, w: 3.5, h: 2.3 },
+      { x: 3.4, z: -7.6, rot: -0.12, w: 3.3, h: 2.0 },
+      { x: 7.6, z: -5.0, rot: -0.62, w: 3.0, h: 2.2 },
+      { x: -8.2, z: -0.4, rot: 1.38, w: 2.9, h: 2.0 },
+      { x: 8.2, z: 0.6, rot: -1.42, w: 2.9, h: 2.1 },
     ];
-
+    const shutters = [0x0f766e, 0x1d64d8, 0x009543, 0xdc241f, 0x7c3aed, 0x0f766e];
     houseSlots.forEach((h, i) => {
-      const grp = new THREE.Group();
-      grp.position.set(h.x, 0, h.z);
-      grp.rotation.y = h.rot;
-
-      const wallCol = pal.houseWalls[i % pal.houseWalls.length];
-      const roofCol = pal.roofs[i % pal.roofs.length];
-
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(h.w, h.h, h.d),
-        new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.88 })
-      );
-      body.position.y = h.h / 2;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      grp.add(body);
-
-      // Toit en tôle incliné
-      const roof = new THREE.Mesh(
-        new THREE.ConeGeometry(Math.max(h.w, h.d) * 0.78, 0.95, 4),
-        new THREE.MeshStandardMaterial({ color: roofCol, roughness: 0.65, metalness: 0.2 })
-      );
-      roof.position.y = h.h + 0.45;
-      roof.rotation.y = Math.PI / 4;
-      roof.castShadow = true;
-      grp.add(roof);
-
-      // Porte en bois
-      const door = new THREE.Mesh(
-        new THREE.BoxGeometry(0.58, 1.15, 0.06),
-        new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.85 })
-      );
-      door.position.set(-0.45, 0.58, h.d / 2 + 0.02);
-      grp.add(door);
-
-      // Fenêtre
-      const win = new THREE.Mesh(
-        new THREE.BoxGeometry(0.55, 0.5, 0.06),
-        new THREE.MeshStandardMaterial({ color: 0x2a1d15, roughness: 0.6 })
-      );
-      win.position.set(0.6, 1.18, h.d / 2 + 0.02);
-      grp.add(win);
-
-      this.envGroup.add(grp);
+      const house = kit.house({
+        w: h.w,
+        h: h.h,
+        d: 2.4,
+        wall: pal.houseWalls[i % pal.houseWalls.length],
+        roof: pal.roofs[i % pal.roofs.length],
+        shutter: shutters[i % shutters.length],
+        veranda: this.quality !== 'low' && i < 4,
+      });
+      house.position.set(h.x, 0, h.z);
+      house.rotation.y = h.rot;
+      this.envGroup.add(house);
     });
 
-    // Palmiers / arbres verts autour de la cour
-    const treePositions = [
-      { x: -5.2, z: -5.0 },
-      { x: 5.5, z: -5.2 },
-      { x: -6.2, z: 3.4 },
-      { x: 6.2, z: 3.6 },
-    ];
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x1b7a43, roughness: 0.75 });
-    for (const tp of treePositions) {
-      const tree = new THREE.Group();
-      tree.position.set(tp.x, 0, tp.z);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 2.5, 7), trunkMat);
-      trunk.position.y = 1.25;
-      trunk.castShadow = true;
-      tree.add(trunk);
-
-      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), leafMat);
-      crown.position.y = 2.65;
-      crown.scale.set(1.15, 0.75, 1.15);
-      crown.castShadow = true;
-      tree.add(crown);
-      this.envGroup.add(tree);
+    // Palmiers, manguier, pots et linge
+    [
+      [-5.4, -5.4, 3.4, 0.14],
+      [5.8, -5.6, 3.7, -0.12],
+      [-6.6, 3.8, 3.2, 0.1],
+      [6.6, 4.0, 3.5, -0.14],
+    ].forEach(([x, z, hgt, lean]) => {
+      const p = kit.palm(hgt, lean);
+      p.position.set(x, 0, z);
+      p.rotation.y = x;
+      this.envGroup.add(p);
+    });
+    if (this.quality !== 'low') {
+      const mango = kit.mangoTree(1.1);
+      mango.position.set(0.6, 0, -9.6);
+      this.envGroup.add(mango);
+      const line = kit.clothesline(2.8);
+      line.position.set(-4.6, 0, -4.9);
+      line.rotation.y = 0.35;
+      this.envGroup.add(line);
+      [
+        [-3.6, -6.6],
+        [1.6, -6.9],
+        [5.0, -3.6],
+      ].forEach(([x, z], i) => {
+        const pot = kit.pottedPlant(i % 2 ? 0xb4532a : 0x9c4631);
+        pot.position.set(x, 0, z);
+        this.envGroup.add(pot);
+      });
     }
 
-    // 6 spectateurs 3D (enfants & habitants autour de la cour)
+    // Enfants & habitants spectateurs (applaudissent et célèbrent selon le moteur)
     const specConfigs = [
-      { x: -3.2, z: -4.2, shirt: 0x009543, phase: 0.2 },
-      { x: -1.9, z: -4.5, shirt: 0xfbde4a, phase: 1.1 },
-      { x: 1.8, z: -4.4, shirt: 0xdc241f, phase: 2.0 },
-      { x: 3.3, z: -4.0, shirt: 0x1d64d8, phase: 2.9 },
-      { x: -4.4, z: 1.2, shirt: 0xe67628, phase: 3.8 },
-      { x: 4.4, z: 1.0, shirt: 0x009543, phase: 4.6 },
+      { x: -3.2, z: -4.2, shirt: 0x009543, bottom: 0x1e293b, hair: 'short', phase: 0.2 },
+      { x: -1.9, z: -4.5, shirt: 0xfbde4a, bottom: 0x137a63, hair: 'puffs', dress: true, phase: 1.1 },
+      { x: 1.8, z: -4.4, shirt: 0xdc241f, bottom: 0x1e293b, hair: 'afro', phase: 2.0 },
+      { x: 3.3, z: -4.0, shirt: 0x1d64d8, bottom: 0xfbde4a, hair: 'braids', dress: true, phase: 2.9 },
+      { x: -4.4, z: 1.2, shirt: 0xe67628, bottom: 0x7c3aed, hair: 'puffs', dress: true, phase: 3.8 },
+      { x: 4.4, z: 1.0, shirt: 0x009543, bottom: 0x3b2416, hair: 'short', phase: 4.6 },
+      { x: -5.2, z: -2.8, shirt: WAX_COLORS[4], bottom: WAX_COLORS[0], dress: true, adult: true, headwrap: 0xdc241f, phase: 0.6 },
+      { x: 5.3, z: -2.4, shirt: 0xf4e3c3, bottom: 0x1e293b, adult: true, phase: 1.7 },
     ];
-    const sSkin = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.65 });
-    const sHair = new THREE.MeshStandardMaterial({ color: 0x18100c, roughness: 0.9 });
-    for (const sc of specConfigs) {
-      const sp = new THREE.Group();
-      sp.position.set(sc.x, 0, sc.z);
-      sp.lookAt(0, 0, 0);
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.16, 0.56, 8),
-        new THREE.MeshStandardMaterial({ color: sc.shirt, roughness: 0.7 })
-      );
-      body.position.y = 0.34;
-      body.castShadow = true;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), sSkin);
-      head.position.y = 0.74;
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), sHair);
-      hair.position.y = 0.76;
-      sp.add(body, head, hair);
-      this.spectatorsGroup.add(sp);
-      this.spectators.push({ group: sp, baseY: 0, phase: sc.phase });
-    }
+    const count = this.quality === 'low' ? 6 : specConfigs.length;
+    specConfigs.slice(0, count).forEach((sc, i) => {
+      const p = kit.person({
+        skin: SKIN_TONES[i % SKIN_TONES.length],
+        shirt: sc.shirt,
+        bottom: sc.bottom,
+        hair: sc.hair,
+        dress: sc.dress,
+        adult: sc.adult,
+        headwrap: sc.headwrap,
+      });
+      p.group.position.set(sc.x, 0, sc.z);
+      p.group.lookAt(0, 0, 0);
+      this.spectatorsGroup.add(p.group);
+      this.spectators.push({ group: p.group, rig: p.rig, phase: sc.phase, adult: Boolean(sc.adult) });
+    });
   }
 
   _buildBoardMeshes(board, visualCfg) {
@@ -713,12 +691,11 @@ export class ThreeBoardRenderer {
       this.rightLeg.rotation.set(0, 0, 0);
     }
 
-    // Animate 3D Spectators
+    // Animate 3D Spectators : applaudissent/célèbrent uniquement quand le moteur déclenche triggerCheer()
     const cheering = this.cheerTimer > 0;
     for (const sp of this.spectators) {
-      sp.group.position.y = cheering
-        ? Math.abs(Math.sin(nowSec * 11 + sp.phase)) * 0.26
-        : Math.sin(nowSec * 2.2 + sp.phase) * 0.02;
+      const mode = cheering ? (sp.adult ? 'clap' : 'cheer') : 'idle';
+      animatePerson(sp.rig, mode, nowSec, sp.phase);
     }
 
     // Subtle camera shake on error
@@ -731,6 +708,8 @@ export class ThreeBoardRenderer {
   }
 
   dispose() {
+    if (this.kit) disposeKit(this.kit);
+    this.kit = null;
     this.renderer.dispose();
   }
 }
