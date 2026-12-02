@@ -82,9 +82,10 @@ export class ThreeBoardRenderer {
       powerPreference: 'high-performance',
     });
     this.renderer.shadowMap.enabled = quality !== 'low';
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = quality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
+    if ('outputColorSpace' in this.renderer) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -136,14 +137,34 @@ export class ThreeBoardRenderer {
   }
 
   _initDynamicActors() {
-    // 3D Stone / Pebble
+    // 3D Stone / Pebble + subtle ground contact halo
     const stoneGeo = new THREE.DodecahedronGeometry(0.11, 1);
     stoneGeo.scale(1.15, 0.52, 0.95);
-    this.stoneMat = new THREE.MeshStandardMaterial({ color: 0xdcd0be, roughness: 0.78, metalness: 0.05 });
+    this.stoneMat = new THREE.MeshStandardMaterial({ color: 0xdcd0be, roughness: 0.72, metalness: 0.08 });
     this.stoneMesh = new THREE.Mesh(stoneGeo, this.stoneMat);
     this.stoneMesh.castShadow = true;
     this.stoneMesh.position.set(0, 0.06, 0);
     this.dynamicGroup.add(this.stoneMesh);
+
+    const stoneHaloGeo = new THREE.RingGeometry(0.11, 0.16, 20);
+    stoneHaloGeo.rotateX(-Math.PI / 2);
+    this.stoneHalo = new THREE.Mesh(
+      stoneHaloGeo,
+      new THREE.MeshBasicMaterial({ color: 0xfbde4a, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    this.stoneHalo.position.set(0, 0.022, 0);
+    this.dynamicGroup.add(this.stoneHalo);
+
+    // 3D Parabolic Trajectory Arc Dots (shown while charging throw)
+    this.arcDots = [];
+    const arcDotGeo = new THREE.SphereGeometry(0.032, 8, 8);
+    this.arcDotMat = new THREE.MeshBasicMaterial({ color: 0xfbde4a, transparent: true, opacity: 0.88 });
+    for (let i = 0; i < 7; i++) {
+      const dot = new THREE.Mesh(arcDotGeo, this.arcDotMat);
+      dot.visible = false;
+      this.dynamicGroup.add(dot);
+      this.arcDots.push(dot);
+    }
 
     // 3D Aim Arrow
     this.aimGroup = new THREE.Group();
@@ -206,11 +227,19 @@ export class ThreeBoardRenderer {
     shorts.castShadow = true;
     this.avatarGroup.add(shorts);
 
-    // Head + Hair
+    // Head + Eyes + Hair
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 12), skinMat);
     head.position.y = 0.84;
     head.castShadow = true;
     this.avatarGroup.add(head);
+
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x160f0b });
+    const eyeGeo = new THREE.SphereGeometry(0.018, 6, 6);
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeL.position.set(-0.048, 0.85, 0.13);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeR.position.set(0.048, 0.85, 0.13);
+    this.avatarGroup.add(eyeL, eyeR);
 
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
     hair.position.set(0, 0.87, -0.015);
@@ -653,15 +682,21 @@ export class ThreeBoardRenderer {
       }
     }
 
-    // Update Stone (avec léger rebond en mouvement)
+    // Update Stone (avec léger rebond en mouvement + halo au sol)
     this.stoneMesh.visible = engine.pebble.status !== 'pickedUp';
+    this.stoneHalo.visible = this.stoneMesh.visible && !engine.pebble.moving;
     this.stoneMat.color.set(visualCfg.pebbleColor || '#dcd0be');
     const stoneSpd = Math.hypot(engine.pebble.vx || 0, engine.pebble.vy || 0);
     const stoneBounceY = engine.pebble.moving ? 0.06 + Math.abs(Math.sin(nowSec * 18)) * Math.min(0.18, stoneSpd * 0.025) : 0.06;
     this.stoneMesh.position.set(engine.pebble.x - cx0, stoneBounceY, engine.pebble.y - cy0);
     this.stoneMesh.rotation.y = engine.pebble.rot;
+    if (this.stoneHalo.visible) {
+      this.stoneHalo.position.set(engine.pebble.x - cx0, 0.022, engine.pebble.y - cy0);
+      const hp = 1 + Math.sin(nowSec * 5) * 0.12;
+      this.stoneHalo.scale.set(hp, 1, hp);
+    }
 
-    // Update Aim Arrow & Coach Guide
+    // Update Aim Arrow, Parabolic Arc & Coach Guide
     const showAim = (engine.phase === 'THROW' || engine.phase === 'PUSH') && !engine.pebble.moving && !engine.avatar.hopping;
     this.aimGroup.visible = showAim;
     if (showAim) {
@@ -672,18 +707,32 @@ export class ThreeBoardRenderer {
       const inSweet = aimState.power >= aimState.sweetMin && aimState.power <= aimState.sweetMax;
       const hex = !aimState.active ? 0xfff8ec : inSweet ? 0x009543 : aimState.power < 1.0 ? 0xfbde4a : 0xdc241f;
       this.aimMat.color.setHex(hex);
+      this.arcDotMat.color.setHex(hex);
       if (aimState.active && engine.physics && typeof engine.physics.estimateDistance === 'function') {
         const dist = engine.physics.estimateDistance(aimState.power, engine.phase);
+        const sx = engine.pebble.x - cx0;
+        const sz = engine.pebble.y - cy0;
         const lx = engine.pebble.x + Math.cos(aimState.angleBoard) * dist - cx0;
         const lz = engine.pebble.y + Math.sin(aimState.angleBoard) * dist - cy0;
         this.landingRing.visible = true;
         this.landingRing.position.set(lx, 0.035, lz);
+        const lp = 1 + Math.sin(nowSec * 8) * 0.14;
+        this.landingRing.scale.set(lp, 1, lp);
         this.landingMat.color.setHex(hex);
+        const arcPeak = engine.phase === 'THROW' ? Math.min(0.85, 0.22 + dist * 0.12) : 0.06;
+        for (let i = 0; i < this.arcDots.length; i++) {
+          const u = (i + 1) / (this.arcDots.length + 1);
+          const dot = this.arcDots[i];
+          dot.visible = true;
+          dot.position.set(sx + (lx - sx) * u, 0.06 + Math.sin(u * Math.PI) * arcPeak, sz + (lz - sz) * u);
+        }
       } else {
         this.landingRing.visible = false;
+        this.arcDots.forEach((d) => { d.visible = false; });
       }
     } else {
       this.landingRing.visible = false;
+      this.arcDots.forEach((d) => { d.visible = false; });
     }
 
     if (visualCfg.coachGuide && showAim && aimState.source !== 'ai') {
@@ -692,6 +741,8 @@ export class ThreeBoardRenderer {
         const tgt = board.getZoneCenter(ideal.targetPos);
         this.coachRing.visible = true;
         this.coachRing.position.set(tgt.x - cx0, 0.03, tgt.y - cy0);
+        const cp = 1 + Math.sin(nowSec * 6) * 0.12;
+        this.coachRing.scale.set(cp, 1, cp);
       }
     } else {
       this.coachRing.visible = false;

@@ -787,18 +787,21 @@ export class BoardRenderer {
     ctx.lineWidth = aimState.active ? 3.8 : 2.6;
     ctx.lineCap = 'round';
     ctx.setLineDash([7, 5]);
+    ctx.lineDashOffset = -(performance.now() / 45) % 12;
     ctx.beginPath();
     ctx.moveTo(origin.x, origin.y);
     ctx.lineTo(ex, ey);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
 
     if (aimState.active && estCells > 0) {
       const landBx = engine.pebble.x + Math.cos(aimState.angleBoard) * estCells;
       const landBy = engine.pebble.y + Math.sin(aimState.angleBoard) * estCells;
       const landPt = board.boardToScreen(landBx, landBy);
+      const pulseR = 7.5 + Math.sin(performance.now() / 130) * 1.6;
       ctx.beginPath();
-      ctx.arc(landPt.x, landPt.y, 7.5, 0, Math.PI * 2);
+      ctx.arc(landPt.x, landPt.y, pulseR, 0, Math.PI * 2);
       ctx.fillStyle = inSweet ? 'rgba(55, 194, 125, 0.35)' : 'rgba(251, 222, 74, 0.25)';
       ctx.fill();
       ctx.lineWidth = 2;
@@ -822,6 +825,15 @@ export class BoardRenderer {
 
     ctx.save();
     ctx.translate(pt.x, pt.y);
+
+    if (!pebble.moving) {
+      const haloR = r * (1.42 + Math.sin(performance.now() / 220) * 0.12);
+      ctx.strokeStyle = 'rgba(251, 222, 74, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();

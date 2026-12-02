@@ -19,6 +19,7 @@ export function HomeScreen() {
   // La scène 3D d'accueil suit le mode de rendu choisi (2D Performance = image légère)
   const use3DHero = settings.renderMode !== '2d' && !hero3DFailed;
 
+  const DEDICATED_SCREENS = new Set(['awale', 'nzango', 'mbote', 'corde']);
   const variants = listVariants();
   const visibleVariants = variants.filter((v) => {
     if (catFilter === 'marelle') return !DEDICATED_SCREENS.has(v.category);
@@ -28,8 +29,6 @@ export function HomeScreen() {
   const activeVariant = getVariantConfig(settings.variant || 'classic');
   const xpInLevel = (profile.xp || 0) % 120;
   const xpPct = Math.round((xpInLevel / 120) * 100);
-
-  const DEDICATED_SCREENS = new Set(['awale', 'nzango', 'mbote', 'corde']);
 
   const launchVariant = (v) => {
     setPreviewVariant(null);

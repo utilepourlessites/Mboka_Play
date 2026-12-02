@@ -377,6 +377,23 @@ export function HomeCourtyard3D({ quality = 'high', paused = false, onUnavailabl
     };
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    // Poussières dorées dans le soleil de fin d'après-midi
+    const moteCount = q === 'low' ? 10 : 24;
+    const moteGeo = kit.geo(new THREE.SphereGeometry(0.025, 5, 5));
+    const moteMat = new THREE.MeshBasicMaterial({ color: 0xffe8a3, transparent: true, opacity: 0.55 });
+    kit.materials.set('__motes', moteMat);
+    const motes = [];
+    for (let i = 0; i < moteCount; i++) {
+      const m = new THREE.Mesh(moteGeo, moteMat);
+      const bx = ((i * 73) % 100) / 10 - 5;
+      const by = 0.5 + ((i * 37) % 100) / 45;
+      const bz = ((i * 53) % 100) / 10 - 5.5;
+      m.position.set(bx, by, bz);
+      scene.add(m);
+      motes.push({ mesh: m, bx, by, bz, phase: i * 0.7 });
+    }
+
     let visible = true;
     let rafId = 0;
     let prev = performance.now();
@@ -396,6 +413,10 @@ export function HomeCourtyard3D({ quality = 'high', paused = false, onUnavailabl
       line.userData.cloths.forEach((c, i) => {
         c.rotation.x = Math.sin(t * 1.6 + i) * 0.12;
       });
+      for (const mt of motes) {
+        mt.mesh.position.y = mt.by + Math.sin(t * 0.9 + mt.phase) * 0.18;
+        mt.mesh.position.x = mt.bx + Math.cos(t * 0.55 + mt.phase) * 0.14;
+      }
       placeCamera(t);
       renderer.render(scene, camera);
     };
