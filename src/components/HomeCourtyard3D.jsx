@@ -23,9 +23,11 @@ function detectQuality(pref) {
   return 'high';
 }
 
-export function HomeCourtyard3D({ quality = 'high', onUnavailable }) {
+export function HomeCourtyard3D({ quality = 'high', paused = false, onUnavailable }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -401,9 +403,23 @@ export function HomeCourtyard3D({ quality = 'high', onUnavailable }) {
     const loopFn = (now) => {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
-      if (visible && !document.hidden) renderFrame(dt);
-      rafId = requestAnimationFrame(loopFn);
+      if (visible && !document.hidden && !pausedRef.current) {
+        renderFrame(dt);
+      }
+      if (!document.hidden) {
+        rafId = requestAnimationFrame(loopFn);
+      } else {
+        rafId = 0;
+      }
     };
+
+    const onVisibility = () => {
+      if (!document.hidden && !reduceMotion && rafId === 0) {
+        prev = performance.now();
+        rafId = requestAnimationFrame(loopFn);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     if (reduceMotion) {
       renderFrame(0.016);
@@ -440,6 +456,7 @@ export function HomeCourtyard3D({ quality = 'high', onUnavailable }) {
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextlost', onLost);
       if (ro) ro.disconnect();
       else window.removeEventListener('resize', onResize);

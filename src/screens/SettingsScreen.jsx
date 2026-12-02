@@ -303,6 +303,27 @@ export function SettingsScreen() {
               />
             </div>
             <ToggleSwitch
+              title="Ambiance de cour"
+              description="Souffle léger et encouragements en arrière-plan"
+              checked={settings.ambience ?? true}
+              onChange={(v) => actions.updateSetting('ambience', v)}
+            />
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">Volume de l&apos;ambiance ({Math.round((settings.ambienceVolume ?? 0.4) * 100)}%)</div>
+                <div className="setting-desc">Réglage indépendant des effets et de la musique</div>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={settings.ambienceVolume ?? 0.4}
+                onChange={(e) => actions.updateSetting('ambienceVolume', Number(e.target.value))}
+                style={{ width: '110px' }}
+              />
+            </div>
+            <ToggleSwitch
               title="Mode Dalatonien / Haut contraste"
               description="Ajoute des motifs (hachures vs points) sur les cases X"
               checked={settings.colorblindMode}

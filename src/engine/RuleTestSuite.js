@@ -1,6 +1,7 @@
 import { BoardGeometry } from './BoardGeometry.js';
 import { MaluloEngine } from './MaluloEngine.js';
 import { MaluloAI } from './MaluloAI.js';
+import { AwaleEngine } from './AwaleEngine.js';
 
 function settleStone(engine) {
   for (let i = 0; i < 240 && engine.pebble.moving; i++) {
@@ -271,6 +272,27 @@ export class RuleTestSuite {
       const d1 = eng1.physics.estimateDistance(1.0, 'THROW');
       const d2 = eng2.physics.estimateDistance(2.0, 'THROW');
       assert(d2 > d1 * 2, `Distance à 200% (${d2.toFixed(2)}) doit dépasser largement 100% (${d1.toFixed(2)})`);
+    });
+
+    test('Awalé : initialisation à 48 graines (12 trous × 4) & semailles anti-horaires', () => {
+      const aw = new AwaleEngine(true, 2);
+      assert(aw.pits.reduce((a, b) => a + b, 0) === 48, '48 graines attendues au départ');
+      const res = aw.playMove(2);
+      assert(res.ok === true, 'Coup légal attendu en trou 2');
+      assert(aw.pits[2] === 0 && aw.pits[3] === 5 && aw.pits[6] === 5, 'Semailles anti-horaires incorrectes');
+    });
+
+    test('Awalé : capture en chaîne (2 ou 3 graines) et règle de nourrir l’adversaire', () => {
+      const aw = new AwaleEngine(false, 2);
+      aw.pits = [0, 0, 0, 0, 0, 2, 2, 1, 5, 0, 0, 0];
+      aw.activePlayer = 0;
+      const res = aw.playMove(5);
+      // Trou 5 (2 graines) -> sème en 6(3), 7(2). Capture en chaîne : 7(2) et 6(3) = 5 graines !
+      assert(res.ok === true && res.captured === 5, `Capture de 5 graines attendue, reçu ${res.captured}`);
+      assert(aw.scores[0] === 5, 'Score Joueur 1 attendu à 5');
+      // Camp de J1 est vide : J2 (trous 6..11) doit obligatoirement jouer un coup qui nourrit J1
+      const legalP2 = aw.getLegalMoves(1);
+      assert(legalP2.length === 1 && legalP2[0] === 8, `Seul le trou 8 peut nourrir J1, reçu ${legalP2}`);
     });
 
     return results;

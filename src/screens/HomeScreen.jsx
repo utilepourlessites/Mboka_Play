@@ -1,10 +1,13 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
 import { getVariantConfig, listVariants } from '../engine/VariantsCatalog.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
 import { GamePreviewModal } from '../components/GamePreviewModal.jsx';
-import { HomeCourtyard3D } from '../components/HomeCourtyard3D.jsx';
 import { BoardThumbnail } from '../components/BoardThumbnail.jsx';
+
+const HomeCourtyard3D = lazy(() =>
+  import('../components/HomeCourtyard3D.jsx').then((m) => ({ default: m.HomeCourtyard3D }))
+);
 
 export function HomeScreen() {
   const { state, actions } = useMalulo();
@@ -23,6 +26,10 @@ export function HomeScreen() {
   const launchVariant = (v) => {
     setPreviewVariant(null);
     actions.updateSetting('variant', v.id);
+    if (v.category === 'awale') {
+      actions.navigate('awale');
+      return;
+    }
     actions.updateSetting('boardType', v.defaultBoard);
     actions.updateSetting('xRule', v.xRule);
     actions.startLocalOrAIGame('solo', null, {
@@ -63,7 +70,13 @@ export function HomeScreen() {
         <div>
           {use3DHero ? (
             <div className="hero-window hero-window--3d" role="img" aria-label="Cour congolaise en 3D : maisons, palmiers et enfants qui jouent à la marelle">
-              <HomeCourtyard3D quality={settings.graphicsQuality || 'high'} onUnavailable={handleHero3DUnavailable} />
+              <Suspense fallback={null}>
+                <HomeCourtyard3D
+                  quality={settings.graphicsQuality || 'high'}
+                  paused={Boolean(previewVariant)}
+                  onUnavailable={handleHero3DUnavailable}
+                />
+              </Suspense>
               <span className="hero-window-badge">🇨🇬 Brazzaville • La cour des jeux</span>
             </div>
           ) : (
@@ -157,9 +170,9 @@ export function HomeScreen() {
             <button
               type="button"
               className="btn btn-congo-green btn-hero-play"
-              onClick={() => actions.startLocalOrAIGame('solo')}
+              onClick={() => (activeVariant.category === 'awale' ? actions.navigate('awale') : actions.startLocalOrAIGame('solo'))}
             >
-              ▶ JOUER ({activeVariant.shortName} • {settings.renderMode === '2d' ? '2D' : '3D'})
+              ▶ JOUER ({activeVariant.shortName}{activeVariant.category === 'awale' ? '' : ` • ${settings.renderMode === '2d' ? '2D' : '3D'}`})
             </button>
 
             <div className="grid-2">

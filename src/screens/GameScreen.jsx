@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
 import { BoardRenderer } from '../renderers/BoardRenderer.js';
-import { ThreeBoardRenderer } from '../renderers/ThreeBoardRenderer.js';
 import { Screen } from '../components/ui/Primitives.jsx';
 
 export function GameScreen() {
@@ -22,80 +21,99 @@ export function GameScreen() {
   overlayModeRef.current = overlayMode;
   actionsRef.current = actions;
 
-  // Mount BoardRenderer / ThreeBoardRenderer + ResizeObserver + 60fps loop
+  // Mount BoardRenderer / ThreeBoardRenderer (lazy) + ResizeObserver + 60fps loop
   useEffect(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
-    if (!canvas || !stage) return;
+    if (!canvas || !stage) return undefined;
 
-    let renderer;
-    const want3D = settings.renderMode !== '2d';
-    if (want3D) {
-      try {
-        renderer = new ThreeBoardRenderer(canvas, stage, settings.graphicsQuality || 'high');
-      } catch (_) {
-        renderer = new BoardRenderer(canvas, stage);
-      }
-    } else {
-      renderer = new BoardRenderer(canvas, stage);
-    }
-    rendererRef.current = renderer;
-    renderer.resize(engine.board);
-
-    const onResize = () => renderer.resize(engine.board);
-    window.addEventListener('resize', onResize);
+    let cancelled = false;
+    let renderer = null;
     let ro = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(onResize);
-      ro.observe(stage);
-    }
-
     let rafId = 0;
-    let prevTs = performance.now();
 
-    const frame = (now) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - prevTs) / 1000));
-      prevTs = now;
+    const onResize = () => {
+      if (renderer) renderer.resize(engine.board);
+    };
 
-      if (!pausedRef.current && overlayModeRef.current === null) {
-        engine.step(dt);
-
-        // Keyboard aiming
-        if (actionsRef.current.isLocalInputAllowed() && (engine.phase === 'THROW' || engine.phase === 'PUSH')) {
-          const rotSpd = 1.9;
-          if (keysRef.current.left || keysRef.current.up) aimRef.current.angleBoard -= rotSpd * dt;
-          if (keysRef.current.right || keysRef.current.down) aimRef.current.angleBoard += rotSpd * dt;
-        }
-
-        // Oscillating power charge (0% -> 200%)
-        if (aimRef.current.active && aimRef.current.source !== 'ai') {
-          aimRef.current.power += aimRef.current.dir * dt * 1.45;
-          if (aimRef.current.power >= 2) {
-            aimRef.current.power = 2;
-            aimRef.current.dir = -1;
-          } else if (aimRef.current.power <= 0.04) {
-            aimRef.current.power = 0.04;
-            aimRef.current.dir = 1;
-          }
-          const pct = Math.round(aimRef.current.power * 100);
-          const fillEl = document.getElementById('power-fill-bar');
-          const pctEl = document.getElementById('power-pct-txt');
-          if (fillEl) fillEl.style.width = `${Math.min(100, pct / 2)}%`;
-          if (pctEl) pctEl.textContent = `${pct}%${pct > 100 ? ' 🔥' : ''}`;
-        }
+    const startLoop = (activeRenderer) => {
+      if (cancelled) {
+        if (typeof activeRenderer.dispose === 'function') activeRenderer.dispose();
+        return;
+      }
+      renderer = activeRenderer;
+      rendererRef.current = renderer;
+      renderer.resize(engine.board);
+      window.addEventListener('resize', onResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(onResize);
+        ro.observe(stage);
       }
 
-      renderer.updateEffects(dt);
-      renderer.render(engine, settingsRef.current, aimRef.current, dt);
+      let prevTs = performance.now();
+      const frame = (now) => {
+        if (cancelled) return;
+        const dt = Math.min(0.05, Math.max(0.001, (now - prevTs) / 1000));
+        prevTs = now;
+
+        if (!pausedRef.current && overlayModeRef.current === null && !document.hidden) {
+          engine.step(dt);
+
+          if (actionsRef.current.isLocalInputAllowed() && (engine.phase === 'THROW' || engine.phase === 'PUSH')) {
+            const rotSpd = 1.9;
+            if (keysRef.current.left || keysRef.current.up) aimRef.current.angleBoard -= rotSpd * dt;
+            if (keysRef.current.right || keysRef.current.down) aimRef.current.angleBoard += rotSpd * dt;
+          }
+
+          if (aimRef.current.active && aimRef.current.source !== 'ai') {
+            aimRef.current.power += aimRef.current.dir * dt * 1.45;
+            if (aimRef.current.power >= 2) {
+              aimRef.current.power = 2;
+              aimRef.current.dir = -1;
+            } else if (aimRef.current.power <= 0.04) {
+              aimRef.current.power = 0.04;
+              aimRef.current.dir = 1;
+            }
+            const pct = Math.round(aimRef.current.power * 100);
+            const fillEl = document.getElementById('power-fill-bar');
+            const pctEl = document.getElementById('power-pct-txt');
+            if (fillEl) fillEl.style.width = `${Math.min(100, pct / 2)}%`;
+            if (pctEl) pctEl.textContent = `${pct}%${pct > 100 ? ' 🔥' : ''}`;
+          }
+        }
+
+        if (!document.hidden) {
+          renderer.updateEffects(dt);
+          renderer.render(engine, settingsRef.current, aimRef.current, dt);
+        }
+        rafId = requestAnimationFrame(frame);
+      };
       rafId = requestAnimationFrame(frame);
     };
 
-    rafId = requestAnimationFrame(frame);
+    if (settings.renderMode !== '2d') {
+      import('../renderers/ThreeBoardRenderer.js')
+        .then(({ ThreeBoardRenderer }) => {
+          if (cancelled) return;
+          try {
+            startLoop(new ThreeBoardRenderer(canvas, stage, settings.graphicsQuality || 'high'));
+          } catch (_) {
+            startLoop(new BoardRenderer(canvas, stage));
+          }
+        })
+        .catch(() => {
+          if (!cancelled) startLoop(new BoardRenderer(canvas, stage));
+        });
+    } else {
+      startLoop(new BoardRenderer(canvas, stage));
+    }
+
     return () => {
+      cancelled = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       if (ro) ro.disconnect();
-      if (typeof renderer.dispose === 'function') renderer.dispose();
+      if (renderer && typeof renderer.dispose === 'function') renderer.dispose();
       rendererRef.current = null;
     };
   }, [engine, settings.renderMode, settings.graphicsQuality, rendererRef, aimRef, keysRef]);

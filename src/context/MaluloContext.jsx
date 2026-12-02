@@ -110,7 +110,9 @@ export function MaluloProvider({ children }) {
     SoundFX.setEnabled(settings.sound);
     SoundFX.setSfxVolume(settings.sfxVolume ?? 0.85);
     SoundFX.setMusicVolume(settings.musicVolume ?? 0.55);
+    SoundFX.setAmbienceVolume(settings.ambienceVolume ?? 0.4);
     SoundFX.setMusic(settings.music);
+    SoundFX.setAmbience(settings.ambience ?? true);
     SoundFX.setHaptics(settings.haptics);
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.wallpaper = settings.wallpaper || 'mboka';

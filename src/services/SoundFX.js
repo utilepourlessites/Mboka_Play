@@ -6,11 +6,14 @@ class SoundFXManager {
     this.ac = null;
     this.enabled = true;
     this.musicEnabled = false;
+    this.ambienceEnabled = true;
     this.sfxVolume = 0.85;
     this.musicVolume = 0.55;
+    this.ambienceVolume = 0.4;
     this.hapticsEnabled = true;
     this._musicTimer = null;
     this._musicStep = 0;
+    this._ambienceTimer = null;
   }
 
   _getCtx() {
@@ -79,12 +82,18 @@ class SoundFXManager {
     this.musicVolume = Math.max(0, Math.min(1, Number(v) || 0));
   }
 
+  setAmbienceVolume(v) {
+    this.ambienceVolume = Math.max(0, Math.min(1, Number(v) || 0));
+  }
+
   setEnabled(v) {
     this.enabled = Boolean(v);
     if (!this.enabled) {
       this._stopMusicLoop();
-    } else if (this.musicEnabled) {
-      this._startMusicLoop();
+      this._stopAmbienceLoop();
+    } else {
+      if (this.musicEnabled) this._startMusicLoop();
+      if (this.ambienceEnabled) this._startAmbienceLoop();
     }
   }
 
@@ -94,6 +103,39 @@ class SoundFXManager {
       this._startMusicLoop();
     } else {
       this._stopMusicLoop();
+    }
+  }
+
+  setAmbience(v) {
+    this.ambienceEnabled = Boolean(v);
+    if (this.enabled && this.ambienceEnabled) {
+      this._startAmbienceLoop();
+    } else {
+      this._stopAmbienceLoop();
+    }
+  }
+
+  _startAmbienceLoop() {
+    if (this._ambienceTimer || typeof window === 'undefined') return;
+    // Ambiance douce de cour congolaise : bruissement léger + applaudissements lointains
+    const pulse = () => {
+      if (!this.enabled || !this.ambienceEnabled || this.ambienceVolume <= 0.01) return;
+      if (document.hidden || !this.ac || this.ac.state !== 'running') return;
+      const vol = 0.018 * this.ambienceVolume;
+      this._noise(0.18, 950, vol, 0, false);
+      if (Math.random() < 0.35) {
+        // Petits battements de mains doux en fond
+        this._noise(0.035, 1800, vol * 1.4, 0.2, false);
+        this._noise(0.035, 1900, vol * 1.2, 0.36, false);
+      }
+    };
+    this._ambienceTimer = window.setInterval(pulse, 2600);
+  }
+
+  _stopAmbienceLoop() {
+    if (this._ambienceTimer) {
+      clearInterval(this._ambienceTimer);
+      this._ambienceTimer = null;
     }
   }
 

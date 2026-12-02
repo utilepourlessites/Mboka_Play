@@ -6,6 +6,37 @@ import { BoardGeometry } from '../engine/BoardGeometry.js';
  * la même géométrie que le moteur (BoardGeometry). Aucune image générique.
  */
 export function BoardThumbnail({ boardType = 'B', sand = false, highlightDoubles = false, size = 64 }) {
+  if (boardType === 'AWALE') {
+    return (
+      <svg
+        className="board-thumb"
+        viewBox="0 0 100 64"
+        width={size}
+        height={size}
+        preserveAspectRatio="xMidYMid meet"
+        aria-hidden="true"
+        style={{ background: '#7c4420' }}
+      >
+        <rect x="4" y="8" width="92" height="48" rx="10" fill="#9a5628" stroke="#fbde4a" strokeWidth="2.5" />
+        {[0, 1].map((row) =>
+          [0, 1, 2, 3, 4, 5].map((col) => {
+            const cx = 14 + col * 14.4;
+            const cy = 22 + row * 20;
+            return (
+              <g key={`${row}_${col}`}>
+                <circle cx={cx} cy={cy} r="5.5" fill="#4a2810" stroke="#c47b42" strokeWidth="1" />
+                <circle cx={cx - 1.5} cy={cy - 1.2} r="1.4" fill="#e6d5bc" />
+                <circle cx={cx + 1.6} cy={cy - 1.2} r="1.4" fill="#d8b98a" />
+                <circle cx={cx - 1.4} cy={cy + 1.5} r="1.4" fill="#f4e8d4" />
+                <circle cx={cx + 1.5} cy={cy + 1.5} r="1.4" fill="#e6d5bc" />
+              </g>
+            );
+          })
+        )}
+      </svg>
+    );
+  }
+
   const geo = useMemo(() => new BoardGeometry(boardType), [boardType]);
   const b = geo.bounds;
   const pad = 0.12;

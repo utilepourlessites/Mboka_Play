@@ -1,20 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { MaluloProvider, useMalulo } from './context/MaluloContext.jsx';
 import { LandingScreen } from './screens/LandingScreen.jsx';
-import { HomeScreen } from './screens/HomeScreen.jsx';
-import { ModesScreen } from './screens/ModesScreen.jsx';
-import { ProfileScreen } from './screens/ProfileScreen.jsx';
-import { TutorialScreen } from './screens/TutorialScreen.jsx';
-import { SettingsScreen } from './screens/SettingsScreen.jsx';
-import { GameScreen } from './screens/GameScreen.jsx';
-import { ResultsScreen } from './screens/ResultsScreen.jsx';
-import { CollectionScreen } from './screens/CollectionScreen.jsx';
-import { EditorScreen } from './screens/EditorScreen.jsx';
-import { AuthScreen } from './screens/AuthScreen.jsx';
-import { EnvironmentsScreen } from './screens/EnvironmentsScreen.jsx';
-import { MissionsScreen } from './screens/MissionsScreen.jsx';
-import { CompetitionScreen } from './screens/CompetitionScreen.jsx';
-import { CommunityScreen } from './screens/CommunityScreen.jsx';
 import { PauseModal } from './components/PauseModal.jsx';
 import { SplashScreen } from './components/SplashScreen.jsx';
 import { PWABanners } from './components/PWABanners.jsx';
@@ -22,22 +8,26 @@ import { InvitationToast } from './components/InvitationToast.jsx';
 import { BottomNav } from './components/ui/Primitives.jsx';
 import { PWAService } from './services/PWAService.js';
 
+const lazyScreen = (loader, exportName) =>
+  lazy(() => loader().then((mod) => ({ default: mod[exportName] })));
+
 const SCREENS = {
   landing: LandingScreen,
-  home: HomeScreen,
-  modes: ModesScreen,
-  profile: ProfileScreen,
-  tutorial: TutorialScreen,
-  settings: SettingsScreen,
-  game: GameScreen,
-  results: ResultsScreen,
-  collection: CollectionScreen,
-  editor: EditorScreen,
-  auth: AuthScreen,
-  environments: EnvironmentsScreen,
-  missions: MissionsScreen,
-  competition: CompetitionScreen,
-  community: CommunityScreen,
+  home: lazyScreen(() => import('./screens/HomeScreen.jsx'), 'HomeScreen'),
+  modes: lazyScreen(() => import('./screens/ModesScreen.jsx'), 'ModesScreen'),
+  profile: lazyScreen(() => import('./screens/ProfileScreen.jsx'), 'ProfileScreen'),
+  tutorial: lazyScreen(() => import('./screens/TutorialScreen.jsx'), 'TutorialScreen'),
+  settings: lazyScreen(() => import('./screens/SettingsScreen.jsx'), 'SettingsScreen'),
+  game: lazyScreen(() => import('./screens/GameScreen.jsx'), 'GameScreen'),
+  results: lazyScreen(() => import('./screens/ResultsScreen.jsx'), 'ResultsScreen'),
+  collection: lazyScreen(() => import('./screens/CollectionScreen.jsx'), 'CollectionScreen'),
+  editor: lazyScreen(() => import('./screens/EditorScreen.jsx'), 'EditorScreen'),
+  auth: lazyScreen(() => import('./screens/AuthScreen.jsx'), 'AuthScreen'),
+  environments: lazyScreen(() => import('./screens/EnvironmentsScreen.jsx'), 'EnvironmentsScreen'),
+  missions: lazyScreen(() => import('./screens/MissionsScreen.jsx'), 'MissionsScreen'),
+  competition: lazyScreen(() => import('./screens/CompetitionScreen.jsx'), 'CompetitionScreen'),
+  community: lazyScreen(() => import('./screens/CommunityScreen.jsx'), 'CommunityScreen'),
+  awale: lazyScreen(() => import('./screens/AwaleScreen.jsx'), 'AwaleScreen'),
 };
 
 function MaluloRouter() {
@@ -86,7 +76,9 @@ function MaluloRouter() {
       )}
       <PWABanners currentScreen={state.screen} />
       <InvitationToast />
-      <ActiveScreen />
+      <Suspense fallback={<div className="screen" style={{ textAlign: 'center', paddingTop: '28vh', fontWeight: 800 }}>Chargement de MBOKA PLAY…</div>}>
+        <ActiveScreen />
+      </Suspense>
       {showBottomNav && (
         <BottomNav
           activeScreen={state.screen}
