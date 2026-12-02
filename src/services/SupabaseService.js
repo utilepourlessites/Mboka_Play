@@ -286,6 +286,30 @@ export const SupabaseService = {
     }
   },
 
+  async fetchLeaderboard({ city = 'all', weekly = true, limit = 25 } = {}) {
+    if (!this.isConfigured()) return [];
+    try {
+      let query = supabase
+        .from('profiles')
+        .select('id,pseudo,city,level,wins,games_played,best_score,updated_at')
+        .order('best_score', { ascending: false })
+        .order('wins', { ascending: false })
+        .limit(limit);
+      if (city && city !== 'all') {
+        query = query.ilike('city', `%${city}%`);
+      }
+      if (weekly) {
+        const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        query = query.gte('updated_at', weekAgo);
+      }
+      const { data, error } = await query;
+      if (error || !Array.isArray(data)) return [];
+      return data;
+    } catch (_) {
+      return [];
+    }
+  },
+
   async flushSyncQueue() {
     if (!this.isConfigured() || (typeof navigator !== 'undefined' && !navigator.onLine)) {
       return 0;

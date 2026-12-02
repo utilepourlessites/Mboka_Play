@@ -335,6 +335,12 @@ export function SettingsScreen() {
               checked={settings.haptics}
               onChange={(v) => actions.updateSetting('haptics', v)}
             />
+            <ToggleSwitch
+              title="Indicateur FPS (Performance)"
+              description="Affiche la fluidité en partie (recommande Moyen/2D si < 30 FPS)"
+              checked={Boolean(settings.showFps)}
+              onChange={(v) => actions.updateSetting('showFps', v)}
+            />
           </Card>
         </div>
       )}

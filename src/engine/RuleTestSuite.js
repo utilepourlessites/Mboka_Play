@@ -2,6 +2,9 @@ import { BoardGeometry } from './BoardGeometry.js';
 import { MaluloEngine } from './MaluloEngine.js';
 import { MaluloAI } from './MaluloAI.js';
 import { AwaleEngine } from './AwaleEngine.js';
+import { NzangoEngine } from './NzangoEngine.js';
+import { MboteEngine } from './MboteEngine.js';
+import { CordeEngine } from './CordeEngine.js';
 
 function settleStone(engine) {
   for (let i = 0; i < 240 && engine.pebble.moving; i++) {
@@ -293,6 +296,32 @@ export class RuleTestSuite {
       // Camp de J1 est vide : J2 (trous 6..11) doit obligatoirement jouer un coup qui nourrit J1
       const legalP2 = aw.getLegalMoves(1);
       assert(legalP2.length === 1 && legalP2[0] === 8, `Seul le trou 8 peut nourrir J1, reçu ${legalP2}`);
+    });
+
+    test('Nzango : échange pieds identiques vs contrés', () => {
+      const nz = new NzangoEngine(false, 2, 4);
+      const r1 = nz.playRound('L', 'L');
+      assert(r1.matched === true && nz.scores[0] === 1, 'Pieds identiques : point attaquant attendu');
+      const r2 = nz.playRound('L', 'R');
+      assert(r2.matched === false && nz.scores[1] === 1 && nz.attacker === 1, 'Contre : point défenseur et changement de main attendus');
+    });
+
+    test('Billes / Mboté : lancer à 120% et physique de collision', () => {
+      const mb = new MboteEngine(1);
+      const launched = mb.launch(-Math.PI / 2, 1.2);
+      assert(launched === true && mb.shooter.moving === true, 'Le calot doit être lancé');
+      for (let i = 0; i < 180; i++) mb.step(0.016);
+      assert(mb.scores[0] >= 1, `Au moins 1 bille cible éjectée attendue, reçu ${mb.scores[0]}`);
+    });
+
+    test('Élastique / Corde : validation du saut dans la fenêtre de tempo', () => {
+      const ce = new CordeEngine();
+      ce.phase = 0.5;
+      const ok = ce.attemptJump(ce.getExpectedAction());
+      assert(ok.ok === true && ce.score > 0, 'Saut dans la zone verte doit réussir');
+      ce.phase = 0.05;
+      const bad = ce.attemptJump(ce.getExpectedAction());
+      assert(bad.ok === false && ce.lives === 2, 'Saut hors rythme doit retirer une vie');
     });
 
     return results;

@@ -23,11 +23,13 @@ export function HomeScreen() {
   const xpInLevel = (profile.xp || 0) % 120;
   const xpPct = Math.round((xpInLevel / 120) * 100);
 
+  const DEDICATED_SCREENS = new Set(['awale', 'nzango', 'mbote', 'corde']);
+
   const launchVariant = (v) => {
     setPreviewVariant(null);
     actions.updateSetting('variant', v.id);
-    if (v.category === 'awale') {
-      actions.navigate('awale');
+    if (DEDICATED_SCREENS.has(v.category)) {
+      actions.navigate(v.category);
       return;
     }
     actions.updateSetting('boardType', v.defaultBoard);
@@ -170,9 +172,9 @@ export function HomeScreen() {
             <button
               type="button"
               className="btn btn-congo-green btn-hero-play"
-              onClick={() => (activeVariant.category === 'awale' ? actions.navigate('awale') : actions.startLocalOrAIGame('solo'))}
+              onClick={() => (DEDICATED_SCREENS.has(activeVariant.category) ? actions.navigate(activeVariant.category) : actions.startLocalOrAIGame('solo'))}
             >
-              ▶ JOUER ({activeVariant.shortName}{activeVariant.category === 'awale' ? '' : ` • ${settings.renderMode === '2d' ? '2D' : '3D'}`})
+              ▶ JOUER ({activeVariant.shortName}{DEDICATED_SCREENS.has(activeVariant.category) ? '' : ` • ${settings.renderMode === '2d' ? '2D' : '3D'}`})
             </button>
 
             <div className="grid-2">

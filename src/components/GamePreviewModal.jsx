@@ -16,6 +16,27 @@ function buildRuleSummary(v) {
       'Obligation de nourrir l’adversaire si son camp est vide. Victoire à 25+ graines.',
     ];
   }
+  if (v.mechanic === 'rhythm') {
+    return [
+      'Duel face à face rythmé : choisissez Pied Gauche ou Pied Droit au signal.',
+      'Pieds identiques : l’attaquant marque 1 point ; pieds différents : le défenseur contre et prend la main.',
+      'Variantes exactes d’équipe et de comptage : à confirmer.',
+    ];
+  }
+  if (v.mechanic === 'marbles') {
+    return [
+      '5 billes cibles sont placées au centre d’un cercle tracé dans la terre rouge.',
+      'Visez et dosez votre lancer (0–200% de puissance) pour éjecter les billes hors du cercle.',
+      'Variantes locales (cercle, triangle, pot) : à confirmer.',
+    ];
+  }
+  if (v.mechanic === 'jumpRhythm') {
+    return [
+      'Sautez quand le curseur passe dans la zone verte centrale.',
+      'Enchaînez les sauts demandés (1 pied, 2 pieds, Croisé) sur 3 hauteurs : Chevilles, Genoux, Taille.',
+      'Variantes locales : à confirmer.',
+    ];
+  }
   const rules = [];
   if (v.mechanic === 'push') {
     rules.push('Lancer le caillou en case 1, puis le pousser au pied d’appui de case en case jusqu’à la sortie.');
@@ -69,6 +90,118 @@ export function GamePreviewModal({
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return undefined;
+
+    if (variant.id === 'nzango' || variant.id === 'mbote' || variant.id === 'corde') {
+      const ctx = canvas.getContext('2d');
+      let rafId = 0;
+      let timer = 0;
+      let prev = performance.now();
+      const resizeCustom = () => {
+        const rect = stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(100, Math.round(rect.width * dpr));
+        canvas.height = Math.max(100, Math.round(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resizeCustom();
+      const roCustom = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeCustom) : null;
+      if (roCustom) roCustom.observe(stage);
+
+      const drawCustom = (now) => {
+        const dt = Math.min(0.05, (now - prev) / 1000);
+        prev = now;
+        timer += dt;
+        const rect = stage.getBoundingClientRect();
+        const W = rect.width || 400;
+        const H = rect.height || 200;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#b9582a';
+        ctx.fillRect(0, 0, W, H);
+
+        if (variant.id === 'nzango') {
+          const hop = Math.abs(Math.sin(timer * 4.5)) * 12;
+          const matched = Math.floor(timer / 1.5) % 2 === 0;
+          ctx.strokeStyle = '#fbde4a';
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(W / 2, 24);
+          ctx.lineTo(W / 2, H - 20);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          [
+            { x: W * 0.34, col: '#009543', foot: 'Gauche' },
+            { x: W * 0.66, col: '#dc241f', foot: matched ? 'Gauche' : 'Droit' },
+          ].forEach((p) => {
+            ctx.fillStyle = p.col;
+            ctx.beginPath();
+            ctx.arc(p.x, H * 0.52 - hop, 24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff6e6';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.fillStyle = '#fffbf4';
+            ctx.font = '800 12px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`🦶 ${p.foot}`, p.x, H * 0.52 + 42);
+          });
+        } else if (variant.id === 'mbote') {
+          const cx = W / 2;
+          const cy = H * 0.48;
+          const r = Math.min(W, H) * 0.3;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,248,232,0.12)';
+          ctx.fill();
+          ctx.strokeStyle = '#fff6e6';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          const t = (timer * 0.7) % 1;
+          const hit = t > 0.55;
+          [
+            [0, 0, '#fbde4a'],
+            [-0.3, -0.25, '#009543'],
+            [0.3, -0.25, '#dc241f'],
+          ].forEach(([dx, dy, col], idx) => {
+            const ox = hit && idx === 0 ? (t - 0.55) * r * 2.6 : 0;
+            ctx.beginPath();
+            ctx.arc(cx + dx * r + ox, cy + dy * r - ox * 0.4, 8, 0, Math.PI * 2);
+            ctx.fillStyle = col;
+            ctx.fill();
+          });
+          const sy = cy + r * 1.15 - Math.min(0.55, t) * r * 1.9;
+          ctx.beginPath();
+          ctx.arc(cx, sy, 9.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fffbf4';
+          ctx.fill();
+          ctx.strokeStyle = '#009543';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          const swing = Math.sin(timer * 4.2) * 38;
+          ctx.strokeStyle = '#fbde4a';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.14, H * 0.52);
+          ctx.quadraticCurveTo(W * 0.5, H * 0.52 + swing, W * 0.86, H * 0.52);
+          ctx.stroke();
+          const jumpY = swing > 0 ? Math.max(0, swing * 0.45) : 0;
+          ctx.fillStyle = '#009543';
+          ctx.beginPath();
+          ctx.arc(W * 0.5, H * 0.46 - jumpY, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fff6e6';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+        rafId = requestAnimationFrame(drawCustom);
+      };
+      rafId = requestAnimationFrame(drawCustom);
+      return () => {
+        cancelAnimationFrame(rafId);
+        if (roCustom) roCustom.disconnect();
+      };
+    }
 
     if (variant.id === 'awale') {
       const ctx = canvas.getContext('2d');
@@ -375,7 +508,7 @@ export function GamePreviewModal({
           >
             Simulation • Terrain {variant.defaultBoard} ({variant.cellsCount} cases)
           </div>
-          {!failed3D && variant.id !== 'awale' && (
+          {!failed3D && !['awale', 'nzango', 'mbote', 'corde'].includes(variant.id) && (
             <button
               type="button"
               className="preview-mode-toggle"
@@ -415,7 +548,18 @@ export function GamePreviewModal({
           <div style={{ background: 'var(--bg-input)', padding: '7px 9px', borderRadius: '10px' }}>
             <strong style={{ color: 'var(--congo-green)', display: 'block' }}>Mécanique &amp; Niveau</strong>
             <span style={{ color: 'var(--text-muted)' }}>
-              {variant.mechanic === 'push' ? 'Pousse-Pousse' : variant.mechanic === 'sowing' ? 'Semailles & Capture' : 'Aller-Retour'} • {variant.difficulty}
+              {variant.mechanic === 'push'
+                ? 'Pousse-Pousse'
+                : variant.mechanic === 'sowing'
+                  ? 'Semailles & Capture'
+                  : variant.mechanic === 'rhythm'
+                    ? 'Duel Rythmé'
+                    : variant.mechanic === 'marbles'
+                      ? 'Adresse & Cercle'
+                      : variant.mechanic === 'jumpRhythm'
+                        ? 'Saut & Tempo'
+                        : 'Aller-Retour'}{' '}
+              • {variant.difficulty}
             </span>
           </div>
         </div>

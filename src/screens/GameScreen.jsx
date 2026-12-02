@@ -3,6 +3,26 @@ import { useMalulo } from '../context/MaluloContext.jsx';
 import { BoardRenderer } from '../renderers/BoardRenderer.js';
 import { Screen } from '../components/ui/Primitives.jsx';
 
+const LINGALA_NUMS = {
+  1: 'Moko',
+  2: 'Mibale',
+  3: 'Misato',
+  4: 'Minei',
+  5: 'Mitano',
+  6: 'Motoba',
+  7: 'Sambo',
+  8: 'Mwambe',
+};
+
+function getEducationalHint(cellId) {
+  if (!cellId || cellId < 1 || cellId > 8) return '';
+  const word = LINGALA_NUMS[cellId] || '';
+  const a = Math.max(1, Math.floor(cellId / 2));
+  const b = cellId - a;
+  const math = b > 0 ? `${a}+${b}=${cellId}` : `0+${cellId}=${cellId}`;
+  return ` • 🎓 ${math} (${word})`;
+}
+
 export function GameScreen() {
   const { state, actions, meta } = useMalulo();
   const { settings, paused, overlayMode, toast, powerUI } = state;
@@ -11,6 +31,7 @@ export function GameScreen() {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const pointerDownRef = useRef(false);
+  const slowMoRef = useRef({ timer: 0, triggered: false });
   const settingsRef = useRef(settings);
   const pausedRef = useRef(paused);
   const overlayModeRef = useRef(overlayMode);
@@ -51,13 +72,43 @@ export function GameScreen() {
       }
 
       let prevTs = performance.now();
+      let fpsFrames = 0;
+      let fpsLast = prevTs;
       const frame = (now) => {
         if (cancelled) return;
         const dt = Math.min(0.05, Math.max(0.001, (now - prevTs) / 1000));
         prevTs = now;
 
+        // Indicateur FPS discret
+        if (settingsRef.current.showFps) {
+          fpsFrames += 1;
+          if (now - fpsLast >= 500) {
+            const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+            fpsFrames = 0;
+            fpsLast = now;
+            const el = document.getElementById('fps-badge');
+            if (el) {
+              el.textContent = fps < 30 ? `${fps} FPS (essayez Moyen/2D)` : `${fps} FPS`;
+              el.style.color = fps < 30 ? '#fbde4a' : '#86efac';
+            }
+          }
+        }
+
         if (!pausedRef.current && overlayModeRef.current === null && !document.hidden) {
-          engine.step(dt);
+          // Ralenti automatique de victoire / fin de manche (1.8s)
+          if (!engine.active && !slowMoRef.current.triggered) {
+            slowMoRef.current.triggered = true;
+            slowMoRef.current.timer = 1.8;
+          } else if (engine.active && slowMoRef.current.triggered) {
+            slowMoRef.current.triggered = false;
+            slowMoRef.current.timer = 0;
+          }
+          const isSlow = slowMoRef.current.timer > 0;
+          if (isSlow) slowMoRef.current.timer = Math.max(0, slowMoRef.current.timer - dt);
+          const sloBadge = document.getElementById('slowmo-badge');
+          if (sloBadge) sloBadge.style.display = isSlow ? 'inline-block' : 'none';
+
+          engine.step(isSlow ? dt * 0.35 : dt);
 
           if (actionsRef.current.isLocalInputAllowed() && (engine.phase === 'THROW' || engine.phase === 'PUSH')) {
             const rotSpd = 1.9;
@@ -268,9 +319,11 @@ export function GameScreen() {
   const activePlayer = engine.getActivePlayer();
   const canAct = actions.isLocalInputAllowed();
 
+  const eduHint = engine.variant.id === 'educational' ? getEducationalHint(engine.targetThrowCellId) : '';
+
   let pillClass = 'phase-pill';
   let pillText = 'LANCER';
-  let phaseMsg = `Visez la case ${engine.targetThrowCellId} : maintenez et relâchez`;
+  let phaseMsg = `Visez la case ${engine.targetThrowCellId}${eduHint} : maintenez et relâchez`;
 
   if (!canAct && engine.active) {
     pillClass = 'phase-pill wait';
@@ -419,6 +472,8 @@ export function GameScreen() {
 
         <div className="rot-badge">
           Terrain {engine.board.type} • {engine.board.rotationDeg}°
+          {settings.showFps && <span id="fps-badge" style={{ marginLeft: 8, fontWeight: 900 }}>-- FPS</span>}
+          <span id="slowmo-badge" style={{ display: 'none', marginLeft: 8, color: '#fbde4a', fontWeight: 900 }}>🎬 Ralenti</span>
         </div>
 
         {overlayMode !== null && (
@@ -511,17 +566,41 @@ export function GameScreen() {
               ✋ RAMASSER <span className="kbd-hint">E</span>
             </button>
           ) : (
-            <button
-              type="button"
-              className={`btn ${engine.phase === 'PUSH' ? 'btn-blue' : 'btn-primary'} btn-dock ${canAct && (engine.phase === 'THROW' || engine.phase === 'PUSH') ? 'ready-pulse' : ''}`}
-              disabled={!canAct || (engine.phase !== 'THROW' && engine.phase !== 'PUSH')}
-              onPointerDown={() => actions.startCharge('button')}
-              onPointerUp={() => aimRef.current.source === 'button' && actions.releaseCharge()}
-              onPointerLeave={() => aimRef.current.source === 'button' && actions.releaseCharge()}
-              onPointerCancel={() => aimRef.current.source === 'button' && actions.releaseCharge()}
-            >
-              {engine.phase === 'PUSH' ? '🦶 POUSSER' : '🪨 LANCER'} <span className="kbd-hint">Esp</span>
-            </button>
+            <>
+              {(engine.phase === 'THROW' || engine.phase === 'PUSH') && canAct && (
+                <div className="aim-nudge-group" aria-label="Ajuster l'angle de visée">
+                  <button
+                    type="button"
+                    className="btn btn-icon aim-nudge-btn"
+                    title="Tourner la visée à gauche"
+                    aria-label="Viser plus à gauche"
+                    onClick={() => { aimRef.current.angleBoard -= 0.09; }}
+                  >
+                    ↺
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-icon aim-nudge-btn"
+                    title="Tourner la visée à droite"
+                    aria-label="Viser plus à droite"
+                    onClick={() => { aimRef.current.angleBoard += 0.09; }}
+                  >
+                    ↻
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                className={`btn ${engine.phase === 'PUSH' ? 'btn-blue' : 'btn-primary'} btn-dock ${canAct && (engine.phase === 'THROW' || engine.phase === 'PUSH') ? 'ready-pulse' : ''}`}
+                disabled={!canAct || (engine.phase !== 'THROW' && engine.phase !== 'PUSH')}
+                onPointerDown={() => actions.startCharge('button')}
+                onPointerUp={() => aimRef.current.source === 'button' && actions.releaseCharge()}
+                onPointerLeave={() => aimRef.current.source === 'button' && actions.releaseCharge()}
+                onPointerCancel={() => aimRef.current.source === 'button' && actions.releaseCharge()}
+              >
+                {engine.phase === 'PUSH' ? '🦶 POUSSER' : '🪨 LANCER'} <span className="kbd-hint">Esp</span>
+              </button>
+            </>
           )}
 
           <button

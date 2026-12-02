@@ -6,6 +6,38 @@ import { BoardGeometry } from '../engine/BoardGeometry.js';
  * la même géométrie que le moteur (BoardGeometry). Aucune image générique.
  */
 export function BoardThumbnail({ boardType = 'B', sand = false, highlightDoubles = false, size = 64 }) {
+  if (boardType === 'NZANGO') {
+    return (
+      <svg className="board-thumb" viewBox="0 0 100 64" width={size} height={size} aria-hidden="true" style={{ background: '#b9582a' }}>
+        <line x1="50" y1="8" x2="50" y2="56" stroke="#fbde4a" strokeWidth="2.5" strokeDasharray="4 3" />
+        <circle cx="28" cy="32" r="11" fill="#009543" stroke="#fff6e6" strokeWidth="2" />
+        <circle cx="72" cy="32" r="11" fill="#dc241f" stroke="#fff6e6" strokeWidth="2" />
+        <text x="28" y="36" textAnchor="middle" fontSize="11" fill="#fff">🦶</text>
+        <text x="72" y="36" textAnchor="middle" fontSize="11" fill="#fff">🦶</text>
+      </svg>
+    );
+  }
+  if (boardType === 'MBOTE') {
+    return (
+      <svg className="board-thumb" viewBox="0 0 100 64" width={size} height={size} aria-hidden="true" style={{ background: '#b9582a' }}>
+        <circle cx="50" cy="32" r="22" fill="rgba(255,248,232,0.12)" stroke="#fff6e6" strokeWidth="2.5" />
+        <circle cx="50" cy="32" r="4.5" fill="#fbde4a" stroke="#241711" strokeWidth="1" />
+        <circle cx="40" cy="24" r="4.5" fill="#009543" stroke="#241711" strokeWidth="1" />
+        <circle cx="60" cy="24" r="4.5" fill="#dc241f" stroke="#241711" strokeWidth="1" />
+        <circle cx="42" cy="41" r="4.5" fill="#1d64d8" stroke="#241711" strokeWidth="1" />
+        <circle cx="58" cy="41" r="4.5" fill="#e67628" stroke="#241711" strokeWidth="1" />
+      </svg>
+    );
+  }
+  if (boardType === 'CORDE') {
+    return (
+      <svg className="board-thumb" viewBox="0 0 100 64" width={size} height={size} aria-hidden="true" style={{ background: '#137a63' }}>
+        <path d="M 10 24 Q 50 48 90 24" fill="none" stroke="#fbde4a" strokeWidth="3" />
+        <path d="M 10 40 Q 50 18 90 40" fill="none" stroke="#fff6e6" strokeWidth="2.5" strokeDasharray="4 3" />
+        <circle cx="50" cy="32" r="8" fill="#dc241f" stroke="#fbde4a" strokeWidth="2" />
+      </svg>
+    );
+  }
   if (boardType === 'AWALE') {
     return (
       <svg

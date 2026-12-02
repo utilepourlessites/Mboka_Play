@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS = {
   blitzMode: false,
   coachGuide: false,
   colorblindMode: false,
+  showFps: false,
   favorites: ['classic', 'poussePousse'],
 };
 

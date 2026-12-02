@@ -28,6 +28,9 @@ const SCREENS = {
   competition: lazyScreen(() => import('./screens/CompetitionScreen.jsx'), 'CompetitionScreen'),
   community: lazyScreen(() => import('./screens/CommunityScreen.jsx'), 'CommunityScreen'),
   awale: lazyScreen(() => import('./screens/AwaleScreen.jsx'), 'AwaleScreen'),
+  nzango: lazyScreen(() => import('./screens/NzangoScreen.jsx'), 'NzangoScreen'),
+  mbote: lazyScreen(() => import('./screens/MboteScreen.jsx'), 'MboteScreen'),
+  corde: lazyScreen(() => import('./screens/CordeScreen.jsx'), 'CordeScreen'),
 };
 
 function MaluloRouter() {

@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
 import { listVariants } from '../engine/VariantsCatalog.js';
 import { CommunityService } from '../services/CommunityService.js';
+import { SupabaseService } from '../services/SupabaseService.js';
 import { AvatarPreview } from '../components/AvatarPreview.jsx';
 import { Screen, TopBar } from '../components/ui/Primitives.jsx';
+
+const CITIES = ['all', 'Brazzaville', 'Pointe-Noire', 'Dolisie', 'Owando', 'Diaspora'];
 
 const STATUS_META = {
   available: { label: 'En ligne • Disponible', dot: '#22c55e' },
@@ -20,12 +23,32 @@ export function CommunityScreen() {
   const { state, actions } = useMalulo();
   const { profile, community, settings } = state;
 
-  const [tab, setTab] = useState('available'); // available | busy | away | offline | invites | friends | history
+  const [tab, setTab] = useState('available'); // available | busy | away | offline | invites | friends | leaderboard | history
   const [search, setSearch] = useState('');
   const [selectedGame, setSelectedGame] = useState(settings.variant || 'classic');
   const [publicProfile, setPublicProfile] = useState(null);
   const [inviteError, setInviteError] = useState('');
   const [invitingUid, setInvitingUid] = useState(null);
+  const [cityFilter, setCityFilter] = useState('all');
+  const [weeklyOnly, setWeeklyOnly] = useState(true);
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [loadingBoard, setLoadingBoard] = useState(false);
+
+  useEffect(() => {
+    if (tab !== 'leaderboard') return undefined;
+    let cancelled = false;
+    setLoadingBoard(true);
+    SupabaseService.fetchLeaderboard({ city: cityFilter, weekly: weeklyOnly, limit: 25 })
+      .then((rows) => {
+        if (!cancelled) setLeaderboard(rows);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingBoard(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, cityFilter, weeklyOnly]);
 
   const isOnlineAccount = profile.accountMode === 'online' && !profile.isGuest;
   const variants = listVariants();
@@ -142,6 +165,9 @@ export function CommunityScreen() {
           </button>
           <button type="button" className={`pill ${tab === 'friends' ? 'active' : ''}`} onClick={() => setTab('friends')}>
             ⭐ Amis ({friendsSet.size})
+          </button>
+          <button type="button" className={`pill ${tab === 'leaderboard' ? 'active' : ''}`} onClick={() => setTab('leaderboard')}>
+            🏆 Classement
           </button>
           <button type="button" className={`pill ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
             📜 Historique
@@ -283,6 +309,54 @@ export function CommunityScreen() {
                       </button>
                     )}
                   </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'leaderboard' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+              <select
+                className="text-input"
+                aria-label="Filtrer par ville"
+                value={cityFilter}
+                onChange={(e) => setCityFilter(e.target.value)}
+                style={{ flex: 1, minWidth: '140px' }}
+              >
+                {CITIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c === 'all' ? '🇨🇬 Toutes les villes' : `📍 ${c}`}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`pill ${weeklyOnly ? 'active' : ''}`}
+                onClick={() => setWeeklyOnly((w) => !w)}
+              >
+                {weeklyOnly ? '📅 7 derniers jours' : '🌐 Tout temps'}
+              </button>
+            </div>
+            {loadingBoard ? (
+              <div className="notice-box" style={{ textAlign: 'center' }}>Chargement du classement…</div>
+            ) : leaderboard.length === 0 ? (
+              <div className="notice-box" style={{ textAlign: 'center' }}>
+                Aucun score enregistré pour ce filtre ({cityFilter === 'all' ? 'toutes villes' : cityFilter}).
+              </div>
+            ) : (
+              leaderboard.map((row, idx) => (
+                <div key={row.id} className="mini-row" style={{ padding: '8px 10px' }}>
+                  <span>
+                    <strong>#{idx + 1}</strong> {row.pseudo}
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.74rem', marginLeft: 6 }}>
+                      • {row.city || 'Brazzaville'} • Niv.{row.level || 1}
+                    </span>
+                  </span>
+                  <span>
+                    <strong>{row.best_score || 0} pts</strong> • {row.wins || 0} 🏆
+                  </span>
                 </div>
               ))
             )}
