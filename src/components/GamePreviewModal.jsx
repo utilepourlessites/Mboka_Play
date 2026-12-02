@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BoardManager } from '../engine/BoardManager.js';
 import { BoardRenderer } from '../renderers/BoardRenderer.js';
 import { listVariants } from '../engine/VariantsCatalog.js';
+import { MiniGameStage } from './MiniGameStage.jsx';
 
 /**
  * Résumé de règles construit UNIQUEMENT à partir des champs du catalogue
@@ -87,208 +88,10 @@ export function GamePreviewModal({
 
   useEffect(() => {
     if (!variant) return undefined;
+    if (['awale', 'nzango', 'mbote', 'corde'].includes(variant.id)) return undefined;
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return undefined;
-
-    if (variant.id === 'nzango' || variant.id === 'mbote' || variant.id === 'corde') {
-      const ctx = canvas.getContext('2d');
-      let rafId = 0;
-      let timer = 0;
-      let prev = performance.now();
-      const resizeCustom = () => {
-        const rect = stage.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(100, Math.round(rect.width * dpr));
-        canvas.height = Math.max(100, Math.round(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      };
-      resizeCustom();
-      const roCustom = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeCustom) : null;
-      if (roCustom) roCustom.observe(stage);
-
-      const drawCustom = (now) => {
-        const dt = Math.min(0.05, (now - prev) / 1000);
-        prev = now;
-        timer += dt;
-        const rect = stage.getBoundingClientRect();
-        const W = rect.width || 400;
-        const H = rect.height || 200;
-        ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#b9582a';
-        ctx.fillRect(0, 0, W, H);
-
-        if (variant.id === 'nzango') {
-          const hop = Math.abs(Math.sin(timer * 4.5)) * 12;
-          const matched = Math.floor(timer / 1.5) % 2 === 0;
-          ctx.strokeStyle = '#fbde4a';
-          ctx.setLineDash([6, 5]);
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(W / 2, 24);
-          ctx.lineTo(W / 2, H - 20);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          [
-            { x: W * 0.34, col: '#009543', foot: 'Gauche' },
-            { x: W * 0.66, col: '#dc241f', foot: matched ? 'Gauche' : 'Droit' },
-          ].forEach((p) => {
-            ctx.fillStyle = p.col;
-            ctx.beginPath();
-            ctx.arc(p.x, H * 0.52 - hop, 24, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#fff6e6';
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-            ctx.fillStyle = '#fffbf4';
-            ctx.font = '800 12px Fredoka, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`🦶 ${p.foot}`, p.x, H * 0.52 + 42);
-          });
-        } else if (variant.id === 'mbote') {
-          const cx = W / 2;
-          const cy = H * 0.48;
-          const r = Math.min(W, H) * 0.3;
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255,248,232,0.12)';
-          ctx.fill();
-          ctx.strokeStyle = '#fff6e6';
-          ctx.lineWidth = 3;
-          ctx.stroke();
-          const t = (timer * 0.7) % 1;
-          const hit = t > 0.55;
-          [
-            [0, 0, '#fbde4a'],
-            [-0.3, -0.25, '#009543'],
-            [0.3, -0.25, '#dc241f'],
-          ].forEach(([dx, dy, col], idx) => {
-            const ox = hit && idx === 0 ? (t - 0.55) * r * 2.6 : 0;
-            ctx.beginPath();
-            ctx.arc(cx + dx * r + ox, cy + dy * r - ox * 0.4, 8, 0, Math.PI * 2);
-            ctx.fillStyle = col;
-            ctx.fill();
-          });
-          const sy = cy + r * 1.15 - Math.min(0.55, t) * r * 1.9;
-          ctx.beginPath();
-          ctx.arc(cx, sy, 9.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#fffbf4';
-          ctx.fill();
-          ctx.strokeStyle = '#009543';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        } else {
-          const swing = Math.sin(timer * 4.2) * 38;
-          ctx.strokeStyle = '#fbde4a';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(W * 0.14, H * 0.52);
-          ctx.quadraticCurveTo(W * 0.5, H * 0.52 + swing, W * 0.86, H * 0.52);
-          ctx.stroke();
-          const jumpY = swing > 0 ? Math.max(0, swing * 0.45) : 0;
-          ctx.fillStyle = '#009543';
-          ctx.beginPath();
-          ctx.arc(W * 0.5, H * 0.46 - jumpY, 18, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#fff6e6';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-        }
-        rafId = requestAnimationFrame(drawCustom);
-      };
-      rafId = requestAnimationFrame(drawCustom);
-      return () => {
-        cancelAnimationFrame(rafId);
-        if (roCustom) roCustom.disconnect();
-      };
-    }
-
-    if (variant.id === 'awale') {
-      const ctx = canvas.getContext('2d');
-      let rafId = 0;
-      let timer = 0;
-      let prev = performance.now();
-      const resizeAwale = () => {
-        const rect = stage.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(100, Math.round(rect.width * dpr));
-        canvas.height = Math.max(100, Math.round(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      };
-      resizeAwale();
-      const roAwale = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeAwale) : null;
-      if (roAwale) roAwale.observe(stage);
-
-      const drawAwale = (now) => {
-        const dt = Math.min(0.05, (now - prev) / 1000);
-        prev = now;
-        timer += dt;
-        const step = Math.floor(timer * 1.4) % 5;
-        const pits = [4, 4, 4, 4, 4, 4, 4, 2, 2, 4, 4, 4];
-        if (step >= 1) {
-          pits[4] = 0;
-          pits[5] = 5;
-          pits[6] = 5;
-          pits[7] = step >= 2 ? 3 : 2;
-          pits[8] = step >= 3 ? 3 : 2;
-        }
-        const captured = step >= 4;
-        if (captured) {
-          pits[7] = 0;
-          pits[8] = 0;
-        }
-
-        const rect = stage.getBoundingClientRect();
-        const W = rect.width || 400;
-        const H = rect.height || 200;
-        ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#c0622f';
-        ctx.fillRect(0, 0, W, H);
-
-        const bw = Math.min(W - 24, 380);
-        const bh = Math.min(H - 28, 136);
-        const bx = (W - bw) / 2;
-        const by = (H - bh) / 2 + 6;
-        ctx.fillStyle = '#8b4d1e';
-        ctx.strokeStyle = '#fbde4a';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, bw, bh, 16);
-        ctx.fill();
-        ctx.stroke();
-
-        const order = [
-          [11, 10, 9, 8, 7, 6],
-          [0, 1, 2, 3, 4, 5],
-        ];
-        order.forEach((row, r) => {
-          row.forEach((pit, c) => {
-            const cx = bx + (bw / 6) * (c + 0.5);
-            const cy = by + (bh / 2) * (r + 0.5);
-            const rad = Math.min(bw / 16, bh / 5.4);
-            ctx.beginPath();
-            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-            ctx.fillStyle = captured && (pit === 7 || pit === 8) ? '#1b7a43' : '#4a2810';
-            ctx.fill();
-            ctx.strokeStyle = (step === 0 && pit === 4) || (step >= 1 && step < 4 && (pit === 7 || pit === 8)) ? '#fbde4a' : '#c47b42';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.fillStyle = '#fff9f0';
-            ctx.font = '800 13px Fredoka, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(pits[pit]), cx, cy);
-          });
-        });
-
-        rafId = requestAnimationFrame(drawAwale);
-      };
-      rafId = requestAnimationFrame(drawAwale);
-      return () => {
-        cancelAnimationFrame(rafId);
-        if (roAwale) roAwale.disconnect();
-      };
-    }
 
     const board = new BoardManager(variant.defaultBoard);
     let cancelled = false;
@@ -490,45 +293,77 @@ export function GamePreviewModal({
           ))}
         </div>
 
-        {/* Simulation animée sur le véritable plateau du jeu sélectionné */}
-        <div ref={stageRef} className="preview-stage">
-          <canvas key={`${variant.id}_${effectiveView}`} ref={canvasRef} />
-          <div
-            style={{
-              position: 'absolute',
-              top: 8,
-              left: 8,
-              background: 'rgba(20, 14, 10, 0.78)',
-              color: '#fbde4a',
-              fontSize: '0.7rem',
-              fontWeight: 800,
-              padding: '3px 9px',
-              borderRadius: '999px',
-            }}
-          >
-            Simulation • Terrain {variant.defaultBoard} ({variant.cellsCount} cases)
+        {/* Simulation animée avec personnages 2D/3D sur le véritable plateau du jeu sélectionné */}
+        {['awale', 'nzango', 'mbote', 'corde'].includes(variant.id) ? (
+          <div style={{ position: 'relative', marginBottom: '10px' }}>
+            <MiniGameStage
+              gameId={variant.id}
+              mode={effectiveView}
+              profile={profile}
+              height={205}
+              onFallback2D={() => setFailed3D(true)}
+            />
+            {!failed3D && (
+              <button
+                type="button"
+                className="preview-mode-toggle"
+                onClick={() => setView((v) => (v === '3d' ? '2d' : '3d'))}
+                aria-label={effectiveView === '3d' ? 'Passer l’aperçu en 2D' : 'Passer l’aperçu en 3D'}
+              >
+                {effectiveView === '3d' ? '🗺️ Vue 2D' : '🧊 Vue 3D'}
+              </button>
+            )}
           </div>
-          {!failed3D && !['awale', 'nzango', 'mbote', 'corde'].includes(variant.id) && (
-            <button
-              type="button"
-              className="preview-mode-toggle"
-              onClick={() => setView((v) => (v === '3d' ? '2d' : '3d'))}
-              aria-label={effectiveView === '3d' ? 'Passer l’aperçu en 2D' : 'Passer l’aperçu en 3D'}
+        ) : (
+          <div ref={stageRef} className="preview-stage">
+            <canvas key={`${variant.id}_${effectiveView}`} ref={canvasRef} />
+            <div
+              style={{
+                position: 'absolute',
+                top: 8,
+                left: 8,
+                background: 'rgba(20, 14, 10, 0.78)',
+                color: '#fbde4a',
+                fontSize: '0.7rem',
+                fontWeight: 800,
+                padding: '3px 9px',
+                borderRadius: '999px',
+              }}
             >
-              {effectiveView === '3d' ? '🗺️ Vue 2D' : '🧊 Vue 3D'}
-            </button>
-          )}
-        </div>
+              Simulation • Terrain {variant.defaultBoard} ({variant.cellsCount} cases)
+            </div>
+            {!failed3D && (
+              <button
+                type="button"
+                className="preview-mode-toggle"
+                onClick={() => setView((v) => (v === '3d' ? '2d' : '3d'))}
+                aria-label={effectiveView === '3d' ? 'Passer l’aperçu en 2D' : 'Passer l’aperçu en 3D'}
+              >
+                {effectiveView === '3d' ? '🗺️ Vue 2D' : '🧊 Vue 3D'}
+              </button>
+            )}
+          </div>
+        )}
 
         {toConfirm && <span className="preview-confidence">ⓘ {variant.confidence}</span>}
         <p style={{ margin: '0 0 6px', fontSize: '0.82rem', color: 'var(--text-main)', lineHeight: 1.45 }}>
           {variant.description}
         </p>
+        {variant.culturalNote && (
+          <p style={{ margin: '0 0 6px', fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+            <strong>🌍 Culture :</strong> {variant.culturalNote}
+          </p>
+        )}
         <ul className="preview-rule-list">
           {rules.map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
+        {variant.tips && (
+          <div style={{ fontSize: '0.74rem', color: 'var(--congo-green-dark)', background: 'rgba(0, 149, 67, 0.09)', padding: '6px 9px', borderRadius: '9px', marginBottom: '8px' }}>
+            <strong>💡 Astuce :</strong> {variant.tips}
+          </div>
+        )}
 
         <div
           style={{

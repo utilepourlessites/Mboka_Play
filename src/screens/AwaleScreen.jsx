@@ -3,6 +3,7 @@ import { useMalulo } from '../context/MaluloContext.jsx';
 import { AwaleEngine } from '../engine/AwaleEngine.js';
 import { SoundFX } from '../services/SoundFX.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
+import { MiniGameStage } from '../components/MiniGameStage.jsx';
 
 const TOP_PITS = [11, 10, 9, 8, 7, 6];
 const BOT_PITS = [0, 1, 2, 3, 4, 5];
@@ -103,15 +104,38 @@ export function AwaleScreen() {
         <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.2rem', color: '#fffbf4', textShadow: '0 2px 6px rgba(0,0,0,0.6)' }}>
           🌰 Awalé (Mancala 2×6)
         </h2>
-        <button
-          type="button"
-          className="btn btn-icon"
-          title="Musique"
-          aria-label="Musique"
-          onClick={() => actions.updateSetting('music', !settings.music)}
-        >
-          {settings.music ? '🎵' : '🔇'}
-        </button>
+        <div style={{ display: 'flex', gap: '6px' }}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            title="Basculer Vue 3D / 2D"
+            aria-label="Vue 3D ou 2D"
+            style={{ fontSize: '0.78rem', fontWeight: 900 }}
+            onClick={() => actions.updateSetting('renderMode', settings.renderMode === '2d' ? '3d' : '2d')}
+          >
+            {settings.renderMode === '2d' ? '2D' : '3D'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-icon"
+            title="Musique"
+            aria-label="Musique"
+            onClick={() => actions.updateSetting('music', !settings.music)}
+          >
+            {settings.music ? '🎵' : '🔇'}
+          </button>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '10px' }}>
+        <MiniGameStage
+          gameId="awale"
+          mode={settings.renderMode === '2d' ? '2d' : '3d'}
+          profile={profile}
+          sceneState={{ activePlayer: engine.activePlayer, celebrate: !engine.active && engine.winner === 0 }}
+          height={148}
+          onFallback2D={() => actions.updateSetting('renderMode', '2d')}
+        />
       </div>
 
       {/* Sélecteur de mode & niveau */}

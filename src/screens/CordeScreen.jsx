@@ -3,10 +3,11 @@ import { useMalulo } from '../context/MaluloContext.jsx';
 import { CordeEngine } from '../engine/CordeEngine.js';
 import { SoundFX } from '../services/SoundFX.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
+import { MiniGameStage } from '../components/MiniGameStage.jsx';
 
 export function CordeScreen() {
   const { state, actions } = useMalulo();
-  const { settings } = state;
+  const { profile, settings } = state;
 
   const engineRef = useRef(null);
   if (!engineRef.current) engineRef.current = new CordeEngine();
@@ -74,9 +75,31 @@ export function CordeScreen() {
         <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.15rem', color: '#fffbf4', textShadow: '0 2px 6px rgba(0,0,0,0.6)' }}>
           🪢 Élastique &amp; Corde
         </h2>
-        <button type="button" className="btn btn-icon" aria-label="Musique" onClick={() => actions.updateSetting('music', !settings.music)}>
-          {settings.music ? '🎵' : '🔇'}
-        </button>
+        <div style={{ display: 'flex', gap: '6px' }}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Vue 3D ou 2D"
+            style={{ fontSize: '0.78rem', fontWeight: 900 }}
+            onClick={() => actions.updateSetting('renderMode', settings.renderMode === '2d' ? '3d' : '2d')}
+          >
+            {settings.renderMode === '2d' ? '2D' : '3D'}
+          </button>
+          <button type="button" className="btn btn-icon" aria-label="Musique" onClick={() => actions.updateSetting('music', !settings.music)}>
+            {settings.music ? '🎵' : '🔇'}
+          </button>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '10px' }}>
+        <MiniGameStage
+          gameId="corde"
+          mode={settings.renderMode === '2d' ? '2d' : '3d'}
+          profile={profile}
+          sceneState={{ expected: snap.expected, celebrate: snap.won }}
+          height={148}
+          onFallback2D={() => actions.updateSetting('renderMode', '2d')}
+        />
       </div>
 
       <div className="wood-panel" style={{ paddingTop: '14px' }}>

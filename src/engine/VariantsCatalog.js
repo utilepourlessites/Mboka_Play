@@ -31,6 +31,9 @@ export const VARIANTS = {
     lineStrictness: 0.045,
     victoryType: 'completeAllTargets',
     official: true,
+    culturalNote: 'Tracée à la craie ou au bâton dans la cour, la marelle Terre-Ciel accompagne toutes les récréations de Brazzaville à Pointe-Noire.',
+    tips: 'Visez le centre de la case cible dans la zone verte de puissance et gardez l’équilibre au ramassage.',
+    controlsHint: 'Souris/Tactile : glisser + maintenir pour lancer, toucher la case verte pour sauter. Clavier : Flèches + Espace.',
   },
   poussePousse: {
     id: 'poussePousse',
@@ -59,6 +62,9 @@ export const VARIANTS = {
     lineStrictness: 0.035,
     victoryType: 'marksOrRounds',
     official: true,
+    culturalNote: 'Très populaire en Afrique centrale, cette grille en U met l’accent sur la maîtrise du caillou poussé du pied d’appui sans mordre les traits.',
+    tips: 'Dosez des poussées courtes (30%–75%) pour éviter que le caillou ne sorte de la grille ou ne touche un sillon.',
+    controlsHint: 'Orientez avec le doigt ou ↺/↻, puis maintenez POUSSER jusqu’à la zone verte.',
   },
   kede: {
     id: 'kede',
@@ -87,6 +93,9 @@ export const VARIANTS = {
     lineStrictness: 0.035,
     victoryType: 'marksOrRounds',
     official: true,
+    culturalNote: 'Variante exigeante en 8 cases (Terre → Ciel) combinant poussée au pied et conquête stratégique de cases X bloquantes.',
+    tips: 'Bloquez les cases centrales (3 ou 6) avec vos X pour obliger vos adversaires à des sauts plus longs.',
+    controlsHint: 'Poussez le caillou de case en case, puis touchez une case libre à l’arrivée au Ciel.',
   },
   suwe: {
     id: 'suwe',
@@ -115,6 +124,9 @@ export const VARIANTS = {
     lineStrictness: 0.045,
     victoryType: 'marksOrRounds',
     official: true,
+    culturalNote: 'Dans le Suwe (et le Pada), réussir un aller-retour permet d’acheter sa « Maison » où seul le propriétaire peut poser les deux pieds.',
+    tips: 'Conquérez une Maison sur les cases doubles ou en milieu de parcours pour sécuriser votre retour.',
+    controlsHint: '1 pied sur les cases simples, 2 pieds sur les cases doubles (D) et sur vos propres Maisons.',
   },
   tuumatu: {
     id: 'tuumatu',
@@ -143,6 +155,9 @@ export const VARIANTS = {
     lineStrictness: 0.04,
     victoryType: 'completeAllTargets',
     official: true,
+    culturalNote: 'Grille rectangulaire 4×2 tracée dans le sable des cours d’école, idéale pour les grands sauts en U.',
+    tips: 'Sur les cases 4 et 5 au bout de la grille, ajustez bien votre angle de lancer (jusqu’à 200% si besoin).',
+    controlsHint: 'Lancer aller, saut à cloche-pied en évitant le caillou, puis récupération au retour.',
   },
   educational: {
     id: 'educational',
@@ -171,6 +186,9 @@ export const VARIANTS = {
     lineStrictness: 0.022,
     victoryType: 'completeAllTargets',
     official: true,
+    culturalNote: 'Pensée pour les plus jeunes : apprend les chiffres (français & lingala) et le calcul mental tout en travaillant l’équilibre.',
+    tips: 'Activez le Guide Coach 🎯 pour voir la zone d’atterrissage idéale sur chaque chiffre.',
+    controlsHint: 'Commandes simplifiées, tolérance de ligne assouplie et indices éducatifs en direct.',
   },
   awale: {
     id: 'awale',
@@ -200,6 +218,9 @@ export const VARIANTS = {
     lineStrictness: 0,
     victoryType: 'mostSeeds',
     official: true,
+    culturalNote: 'Jeu millénaire de semailles et de calcul pratiqué sur un plateau en bois sculpté ou dans des cavités creusées en terre.',
+    tips: 'Ne laissez pas vos trous à 1 ou 2 graines sans défense et pensez à nourrir l’adversaire quand son camp est vide.',
+    controlsHint: 'Touchez ou cliquez l’un de vos 6 trous du bas pour semer ses graines dans le sens anti-horaire.',
   },
   nzango: {
     id: 'nzango',
@@ -229,6 +250,9 @@ export const VARIANTS = {
     lineStrictness: 0,
     victoryType: 'mostPoints',
     official: true,
+    culturalNote: 'Fierté des cours d’école au Congo-Brazzaville et en RDC, le Nzango mêle chant, frappe des mains et jeu de jambes rythmé.',
+    tips: 'Observez le rythme de votre adversaire et variez entre Pied Gauche et Pied Droit pour le surprendre.',
+    controlsHint: 'Touchez Pied Gauche ou Pied Droit au rythme du clap (mode Solo vs IA ou 2 Joueurs).',
   },
   mbote: {
     id: 'mbote',
@@ -258,6 +282,9 @@ export const VARIANTS = {
     lineStrictness: 0,
     victoryType: 'mostPoints',
     official: true,
+    culturalNote: 'Jeu d’adresse classique sur la terre battue rouge : un calot bien lancé éjecte les billes cibles hors du cercle.',
+    tips: 'Utilisez les boutons ↺ / ↻ pour aligner parfaitement le centre du cercle et dosez entre 80% et 150%.',
+    controlsHint: 'Touchez le terrain ou ↺ / ↻ pour viser, puis maintenez TIRER et relâchez.',
   },
   corde: {
     id: 'corde',
@@ -287,6 +314,9 @@ export const VARIANTS = {
     lineStrictness: 0,
     victoryType: 'completeLevels',
     official: true,
+    culturalNote: 'Classique des récréations : l’élastique ou la corde monte progressivement des chevilles aux genoux puis à la taille.',
+    tips: 'Anticipez légèrement l’entrée du curseur dans la zone verte centrale quand la vitesse augmente.',
+    controlsHint: 'Appuyez sur 1 pied, 2 pieds ou Croisé au moment précis où le curseur traverse le vert.',
   },
 };
 

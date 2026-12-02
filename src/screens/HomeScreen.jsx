@@ -13,12 +13,18 @@ export function HomeScreen() {
   const { state, actions } = useMalulo();
   const { profile, settings, onlineReady } = state;
   const [previewVariant, setPreviewVariant] = useState(null);
+  const [catFilter, setCatFilter] = useState('all'); // all | marelle | cour
   const [hero3DFailed, setHero3DFailed] = useState(false);
   const handleHero3DUnavailable = useCallback(() => setHero3DFailed(true), []);
   // La scène 3D d'accueil suit le mode de rendu choisi (2D Performance = image légère)
   const use3DHero = settings.renderMode !== '2d' && !hero3DFailed;
 
   const variants = listVariants();
+  const visibleVariants = variants.filter((v) => {
+    if (catFilter === 'marelle') return !DEDICATED_SCREENS.has(v.category);
+    if (catFilter === 'cour') return DEDICATED_SCREENS.has(v.category);
+    return true;
+  });
   const activeVariant = getVariantConfig(settings.variant || 'classic');
   const xpInLevel = (profile.xp || 0) % 120;
   const xpPct = Math.round((xpInLevel / 120) * 100);
@@ -139,8 +145,20 @@ export function HomeScreen() {
             Touchez une carte pour ouvrir la <strong>prévisualisation animée</strong> de son terrain :
           </p>
 
+          <div className="pills" style={{ marginBottom: '8px' }}>
+            <button type="button" className={`pill ${catFilter === 'all' ? 'active' : ''}`} onClick={() => setCatFilter('all')}>
+              Tous ({variants.length})
+            </button>
+            <button type="button" className={`pill ${catFilter === 'marelle' ? 'active' : ''}`} onClick={() => setCatFilter('marelle')}>
+              Marelles (6)
+            </button>
+            <button type="button" className={`pill ${catFilter === 'cour' ? 'active' : ''}`} onClick={() => setCatFilter('cour')}>
+              Jeux de cour (4)
+            </button>
+          </div>
+
           <div className="game-card-grid">
-            {variants.map((v) => {
+            {visibleVariants.map((v) => {
               const isSelected = (settings.variant || 'classic') === v.id;
               return (
                 <button

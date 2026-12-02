@@ -1,12 +1,56 @@
+import { useState } from 'react';
 import { useMalulo } from '../context/MaluloContext.jsx';
+import { getVariantConfig, listVariants } from '../engine/VariantsCatalog.js';
 import { Card, Screen, TopBar } from '../components/ui/Primitives.jsx';
 
 export function TutorialScreen() {
-  const { actions } = useMalulo();
+  const { state, actions } = useMalulo();
+  const variants = listVariants();
+  const [selectedId, setSelectedId] = useState(state.settings?.variant || 'classic');
+  const active = getVariantConfig(selectedId);
 
   return (
     <Screen label="Règles du jeu">
       <TopBar title="Règles — MBOKA PLAY" onBack={() => actions.navigate('home')} onHome={() => actions.navigate('home')} />
+
+      <Card title={`Fiches des ${variants.length} jeux de la plateforme`}>
+        <div className="pills" style={{ marginBottom: '10px' }}>
+          {variants.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className={`pill ${v.id === active.id ? 'active' : ''}`}
+              onClick={() => setSelectedId(v.id)}
+            >
+              {v.shortName}
+            </button>
+          ))}
+        </div>
+        <div style={{ background: 'var(--bg-input)', padding: '11px', borderRadius: '12px', border: '1px solid var(--border-soft)', fontSize: '0.82rem' }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 700, color: 'var(--congo-green)', marginBottom: '4px' }}>
+            {active.name}
+          </div>
+          <p style={{ margin: '0 0 6px', color: 'var(--text-main)' }}>{active.description}</p>
+          {active.culturalNote && (
+            <p style={{ margin: '0 0 6px', color: 'var(--text-muted)' }}>
+              <strong>🌍 Culture :</strong> {active.culturalNote}
+            </p>
+          )}
+          {active.tips && (
+            <p style={{ margin: '0 0 6px', color: 'var(--text-muted)' }}>
+              <strong>💡 Astuce :</strong> {active.tips}
+            </p>
+          )}
+          {active.controlsHint && (
+            <p style={{ margin: '0 0 6px', color: 'var(--text-muted)' }}>
+              <strong>🎮 Commandes :</strong> {active.controlsHint}
+            </p>
+          )}
+          <div style={{ fontSize: '0.74rem', color: 'var(--gold-dark)', fontWeight: 700 }}>
+            {active.region} • {active.minPlayers}–{active.maxPlayers} joueur(s) • {active.confidence}
+          </div>
+        </div>
+      </Card>
 
       <Card title="Les trois terrains traditionnels">
         <div className="grid-2" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
