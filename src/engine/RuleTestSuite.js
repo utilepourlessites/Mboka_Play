@@ -312,6 +312,7 @@ export class RuleTestSuite {
       assert(launched === true && mb.shooter.moving === true, 'Le calot doit être lancé');
       for (let i = 0; i < 180; i++) mb.step(0.016);
       assert(mb.scores[0] >= 1, `Au moins 1 bille cible éjectée attendue, reçu ${mb.scores[0]}`);
+      assert(mb.shotInProgress === false && mb.shotsLeft === 5, 'shotInProgress doit revenir à false et décrémenter shotsLeft');
     });
 
     test('Élastique / Corde : validation du saut dans la fenêtre de tempo', () => {

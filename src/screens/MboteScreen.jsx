@@ -31,6 +31,8 @@ export function MboteScreen() {
     const ctx = canvas.getContext('2d');
     let rafId = 0;
     let prev = performance.now();
+    let lastHudKey = '';
+    let wasActive = engineRef.current.active;
 
     const frame = (now) => {
       const dt = Math.min(0.05, (now - prev) / 1000);
@@ -38,27 +40,36 @@ export function MboteScreen() {
       const eng = engineRef.current;
       const aim = aimRef.current;
 
-      if (aim.charging) {
-        aim.power += aim.dir * dt * 1.45;
-        if (aim.power >= 2) { aim.power = 2; aim.dir = -1; }
-        else if (aim.power <= 0.04) { aim.power = 0.04; aim.dir = 1; }
-      }
+      if (!document.hidden) {
+        if (aim.charging) {
+          aim.power += aim.dir * dt * 1.45;
+          if (aim.power >= 2) { aim.power = 2; aim.dir = -1; }
+          else if (aim.power <= 0.04) { aim.power = 0.04; aim.dir = 1; }
+        }
 
-      const prevScore = eng.scores[0] + eng.scores[1];
-      eng.step(dt);
-      const newScore = eng.scores[0] + eng.scores[1];
-      if (newScore > prevScore) SoundFX.marbleHit();
-      if (!eng.active && hud.active) SoundFX.win();
+        const prevScore = eng.scores[0] + eng.scores[1];
+        eng.step(dt);
+        const newScore = eng.scores[0] + eng.scores[1];
+        if (newScore > prevScore) SoundFX.marbleHit();
+        if (!eng.active && wasActive) {
+          SoundFX.win();
+        }
+        wasActive = eng.active;
 
-      setHud({
-        s0: eng.scores[0],
-        s1: eng.scores[1],
-        shots: eng.shotsLeft,
-        activePlayer: eng.activePlayer,
-        active: eng.active,
-        winner: eng.winner,
-        pct: aim.charging ? Math.round(aim.power * 100) : 0,
-      });
+        const pct = aim.charging ? Math.round(aim.power * 100) : 0;
+        const hudKey = `${eng.scores[0]}_${eng.scores[1]}_${eng.shotsLeft}_${eng.activePlayer}_${eng.active}_${eng.winner}_${pct}`;
+        if (hudKey !== lastHudKey) {
+          lastHudKey = hudKey;
+          setHud({
+            s0: eng.scores[0],
+            s1: eng.scores[1],
+            shots: eng.shotsLeft,
+            activePlayer: eng.activePlayer,
+            active: eng.active,
+            winner: eng.winner,
+            pct,
+          });
+        }
 
       // Dessin du cercle de terre rouge & des billes
       const W = canvas.width;
@@ -119,11 +130,12 @@ export function MboteScreen() {
         ctx.restore();
       }
 
+      }
       rafId = requestAnimationFrame(frame);
     };
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [hud.active]);
+  }, []);
 
   const releaseShot = () => {
     const aim = aimRef.current;

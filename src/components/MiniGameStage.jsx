@@ -243,6 +243,7 @@ export function MiniGameStage({
         scene.add(p1.group, p2.group);
 
         let ropeMesh = null;
+        let awalePitSeeds = null;
         if (gameId === 'awale') {
           const bench = kit.bench(1.9);
           bench.position.set(0, 0, 0);
@@ -258,7 +259,7 @@ export function MiniGameStage({
           }
           const seedMat = kit.mat(0xe6d5bc, { roughness: 0.45 });
           const seedGeo = kit.geo(new THREE.SphereGeometry(0.02, 6, 6));
-          const pits = stateRef.current?.pits || new Array(12).fill(4);
+          awalePitSeeds = Array.from({ length: 12 }, () => []);
           for (let r = 0; r < 2; r++) {
             for (let c = 0; c < 6; c++) {
               const px = -0.42 + c * 0.168;
@@ -267,12 +268,12 @@ export function MiniGameStage({
               pit.position.set(px, 0.53, pz);
               scene.add(pit);
               const idx = r === 0 ? 11 - c : c;
-              const nSeeds = Math.min(8, pits[idx] ?? 4);
-              for (let s = 0; s < nSeeds; s++) {
+              for (let s = 0; s < 8; s++) {
                 const seed = new THREE.Mesh(seedGeo, seedMat);
-                const a = (s / Math.max(1, nSeeds)) * Math.PI * 2;
+                const a = (s / 8) * Math.PI * 2;
                 seed.position.set(px + Math.cos(a) * 0.026, 0.545 + Math.floor(s / 5) * 0.02, pz + Math.sin(a) * 0.026);
                 scene.add(seed);
+                awalePitSeeds[idx].push(seed);
               }
             }
           }
@@ -349,6 +350,14 @@ export function MiniGameStage({
             if (gameId === 'awale') {
               animatePerson(p1.rig, st.celebrate ? 'cheer' : st.activePlayer === 0 ? 'clap' : 'idle', t, 0);
               animatePerson(p2.rig, st.activePlayer === 1 ? 'clap' : 'idle', t, 1.4);
+              if (awalePitSeeds) {
+                const pits = st.pits || [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
+                for (let idx = 0; idx < 12; idx++) {
+                  const visCount = Math.min(8, pits[idx] ?? 0);
+                  const arr = awalePitSeeds[idx];
+                  for (let s = 0; s < arr.length; s++) arr[s].visible = s < visCount;
+                }
+              }
             } else if (gameId === 'nzango') {
               animatePerson(p1.rig, st.celebrate ? 'cheer' : 'hop', t, 0);
               animatePerson(p2.rig, 'hop', t, 1.2);

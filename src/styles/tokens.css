@@ -134,12 +134,16 @@ body::after {
   border: 1px solid rgba(251, 222, 74, 0.55);
 }
 
-input[type='text'] {
+input,
+textarea,
+select {
   user-select: text;
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }

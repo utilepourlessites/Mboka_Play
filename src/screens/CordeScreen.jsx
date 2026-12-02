@@ -12,8 +12,8 @@ export function CordeScreen() {
 
   const engineRef = useRef(null);
   if (!engineRef.current) engineRef.current = new CordeEngine();
+  const cursorRef = useRef(null);
   const [snap, setSnap] = useState({
-    phase: 0,
     level: 'Chevilles',
     expected: '1 pied',
     score: 0,
@@ -28,22 +28,33 @@ export function CordeScreen() {
   useEffect(() => {
     let rafId = 0;
     let prev = performance.now();
+    let lastKey = '';
     const loop = (now) => {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
-      const eng = engineRef.current;
-      eng.step(dt);
-      setSnap({
-        phase: eng.phase,
-        level: eng.getCurrentLevel().label,
-        expected: eng.getExpectedAction(),
-        score: eng.score,
-        lives: eng.lives,
-        streak: eng.streak,
-        active: eng.active,
-        won: eng.won,
-        feedback: eng.lastFeedback,
-      });
+      if (!document.hidden) {
+        const eng = engineRef.current;
+        eng.step(dt);
+        if (cursorRef.current) {
+          cursorRef.current.style.left = `calc(${Math.round(eng.phase * 100)}% - 8px)`;
+        }
+        const level = eng.getCurrentLevel().label;
+        const expected = eng.getExpectedAction();
+        const key = `${level}_${expected}_${eng.score}_${eng.lives}_${eng.streak}_${eng.active}_${eng.won}_${eng.lastFeedback}`;
+        if (key !== lastKey) {
+          lastKey = key;
+          setSnap({
+            level,
+            expected,
+            score: eng.score,
+            lives: eng.lives,
+            streak: eng.streak,
+            active: eng.active,
+            won: eng.won,
+            feedback: eng.lastFeedback,
+          });
+        }
+      }
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
@@ -135,16 +146,19 @@ export function CordeScreen() {
             borderLeft: '2px dashed #009543',
             borderRight: '2px dashed #009543',
           }} />
-          <div style={{
-            position: 'absolute',
-            left: `calc(${Math.round(snap.phase * 100)}% - 8px)`,
-            top: '3px',
-            width: '16px',
-            height: '18px',
-            borderRadius: '999px',
-            background: '#dc241f',
-            border: '2px solid #fbde4a',
-          }} />
+          <div
+            ref={cursorRef}
+            style={{
+              position: 'absolute',
+              left: 'calc(0% - 8px)',
+              top: '3px',
+              width: '16px',
+              height: '18px',
+              borderRadius: '999px',
+              background: '#dc241f',
+              border: '2px solid #fbde4a',
+            }}
+          />
         </div>
 
         <div style={{ textAlign: 'center', marginBottom: '10px' }}>

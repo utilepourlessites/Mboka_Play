@@ -30,17 +30,19 @@ export class MboteEngine {
       { id: 5, x: 0.22, y: 0.26, vx: 0, vy: 0, active: true, color: '#e67628' },
     ];
     this.shooter = { x: 0, y: 1.55, vx: 0, vy: 0, moving: false, rot: 0 };
+    this.shotInProgress = false;
     this.lastEjected = 0;
   }
 
   launch(angle, power01) {
-    if (!this.active || this.shooter.moving) return false;
+    if (!this.active || this.shooter.moving || this.shotInProgress) return false;
     const { vx, vy } = this.physics.computeLaunchVelocity(angle, power01, 'THROW');
     this.shooter.x = 0;
     this.shooter.y = 1.55;
     this.shooter.vx = vx;
     this.shooter.vy = vy;
     this.shooter.moving = true;
+    this.shotInProgress = true;
     this.lastEjected = 0;
     return true;
   }
@@ -97,8 +99,39 @@ export class MboteEngine {
       }
     }
 
+    // Collisions bille cible <-> bille cible (réactions en chaîne)
+    const tMinDist = 0.15;
+    for (let i = 0; i < this.targets.length; i++) {
+      const a = this.targets[i];
+      if (!a.active) continue;
+      for (let j = i + 1; j < this.targets.length; j++) {
+        const b = this.targets[j];
+        if (!b.active) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0.001 && d < tMinDist) {
+          const nx = dx / d;
+          const ny = dy / d;
+          const relVx = a.vx - b.vx;
+          const relVy = a.vy - b.vy;
+          const imp = Math.max(0, relVx * nx + relVy * ny) * 0.85;
+          a.vx -= nx * imp;
+          a.vy -= ny * imp;
+          b.vx += nx * imp;
+          b.vy += ny * imp;
+          const overlap = (tMinDist - d) * 0.5;
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+        }
+      }
+    }
+
     // Fin du coup quand tout est immobile
-    if (!anyMoving && !this.shooter.moving && this.shooter.y !== 1.55) {
+    if (!anyMoving && !this.shooter.moving && this.shotInProgress) {
+      this.shotInProgress = false;
       this.shooter.x = 0;
       this.shooter.y = 1.55;
       this.shotsLeft -= 1;

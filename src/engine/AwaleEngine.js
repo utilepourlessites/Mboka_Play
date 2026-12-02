@@ -169,6 +169,17 @@ export class AwaleEngine {
           if (sim.pits[i] === 1 || sim.pits[i] === 2) val -= 1.5;
         }
       }
+      if (this.aiLevel >= 4) {
+        // Lookahead 1 coup : pénaliser la meilleure réplique adverse
+        const opp = 1 - this.activePlayer;
+        const oppMoves = this.getLegalMoves(opp, sim.pits);
+        let maxOppCap = 0;
+        for (const om of oppMoves) {
+          const oppSim = this._simulateMove(opp, om, sim.pits);
+          if (oppSim && oppSim.capturedCount > maxOppCap) maxOppCap = oppSim.capturedCount;
+        }
+        val -= maxOppCap * 8;
+      }
       if (val > bestVal) {
         bestVal = val;
         bestPit = pit;
