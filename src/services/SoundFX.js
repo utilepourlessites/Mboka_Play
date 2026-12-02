@@ -233,6 +233,24 @@ class SoundFXManager {
     );
     this.buzz([24, 30, 24, 30, 48]);
   }
+
+  awaleSeed() {
+    this._tone(420, 0.045, 'triangle', 0.09, 260);
+    this._noise(0.03, 1400, 0.05);
+    this.buzz(8);
+  }
+
+  marbleHit() {
+    this._tone(1280, 0.07, 'sine', 0.09, 860);
+    this._tone(1920, 0.05, 'sine', 0.06, 1400, 0.015);
+    this.buzz(12);
+  }
+
+  nzangoClap() {
+    this._noise(0.045, 2100, 0.1);
+    this._tone(210, 0.05, 'triangle', 0.07, 130);
+    this.buzz(10);
+  }
 }
 
 export const SoundFX = new SoundFXManager();

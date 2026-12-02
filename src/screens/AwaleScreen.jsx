@@ -4,6 +4,7 @@ import { AwaleEngine } from '../engine/AwaleEngine.js';
 import { SoundFX } from '../services/SoundFX.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
 import { MiniGameStage } from '../components/MiniGameStage.jsx';
+import { ConfettiBurst } from '../components/ConfettiBurst.jsx';
 
 const TOP_PITS = [11, 10, 9, 8, 7, 6];
 const BOT_PITS = [0, 1, 2, 3, 4, 5];
@@ -53,7 +54,7 @@ export function AwaleScreen() {
         if (res.ok) {
           if (res.finished) SoundFX.win();
           else if (res.captured > 0) SoundFX.success();
-          else SoundFX.land();
+          else SoundFX.awaleSeed();
         }
         rerender();
       }
@@ -73,7 +74,7 @@ export function AwaleScreen() {
     if (!res.ok) return;
     if (res.finished) SoundFX.win();
     else if (res.captured > 0) SoundFX.success();
-    else SoundFX.land();
+    else SoundFX.awaleSeed();
     rerender();
   };
 
@@ -90,6 +91,7 @@ export function AwaleScreen() {
 
   return (
     <Screen label="Awalé MBOKA PLAY">
+      <ConfettiBurst active={!engine.active && engine.winner === 0} />
       <KubaStrip />
 
       <div className="screen-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
@@ -132,7 +134,7 @@ export function AwaleScreen() {
           gameId="awale"
           mode={settings.renderMode === '2d' ? '2d' : '3d'}
           profile={profile}
-          sceneState={{ activePlayer: engine.activePlayer, celebrate: !engine.active && engine.winner === 0 }}
+          sceneState={{ activePlayer: engine.activePlayer, celebrate: !engine.active && engine.winner === 0, pits: engine.pits }}
           height={148}
           onFallback2D={() => actions.updateSetting('renderMode', '2d')}
         />

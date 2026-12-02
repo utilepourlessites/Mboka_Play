@@ -226,6 +226,17 @@ export class AvatarRenderer {
     ctx.fill();
     ctx.stroke();
 
+    if (outfit === 'wax') {
+      ctx.strokeStyle = 'rgba(251, 222, 74, 0.7)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-5, -10);
+      ctx.lineTo(0, -14);
+      ctx.lineTo(5, -10);
+      ctx.lineTo(0, -6);
+      ctx.closePath();
+      ctx.stroke();
+    }
     if (outfit === 'school') {
       // Col jaune vif d'uniforme d'école africaine
       ctx.fillStyle = '#fde047';

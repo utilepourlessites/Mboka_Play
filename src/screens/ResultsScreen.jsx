@@ -1,5 +1,6 @@
 import { useMalulo } from '../context/MaluloContext.jsx';
 import { Card, Screen } from '../components/ui/Primitives.jsx';
+import { ConfettiBurst } from '../components/ConfettiBurst.jsx';
 
 function formatTime(sec) {
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -33,6 +34,7 @@ export function ResultsScreen() {
 
   return (
     <Screen label="Résultats">
+      <ConfettiBurst active={!isDraw && winnerIds.length > 0} />
       <div className="result-banner">
         <div className="result-icon">{isFinalPodium ? '🥇' : isDraw ? '🤝' : '🏆'}</div>
         <h2>

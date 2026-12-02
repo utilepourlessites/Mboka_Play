@@ -4,6 +4,7 @@ import { MboteEngine } from '../engine/MboteEngine.js';
 import { SoundFX } from '../services/SoundFX.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
 import { MiniGameStage } from '../components/MiniGameStage.jsx';
+import { ConfettiBurst } from '../components/ConfettiBurst.jsx';
 
 export function MboteScreen() {
   const { state, actions } = useMalulo();
@@ -46,7 +47,7 @@ export function MboteScreen() {
       const prevScore = eng.scores[0] + eng.scores[1];
       eng.step(dt);
       const newScore = eng.scores[0] + eng.scores[1];
-      if (newScore > prevScore) SoundFX.success();
+      if (newScore > prevScore) SoundFX.marbleHit();
       if (!eng.active && hud.active) SoundFX.win();
 
       setHud({
@@ -134,6 +135,7 @@ export function MboteScreen() {
 
   return (
     <Screen label="Jeu de Billes Mboté MBOKA PLAY">
+      <ConfettiBurst active={!hud.active && (playersCount === 1 ? hud.s0 >= 3 : hud.winner === 0)} />
       <KubaStrip />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
         <button

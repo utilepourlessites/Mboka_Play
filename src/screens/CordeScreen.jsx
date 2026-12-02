@@ -4,6 +4,7 @@ import { CordeEngine } from '../engine/CordeEngine.js';
 import { SoundFX } from '../services/SoundFX.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
 import { MiniGameStage } from '../components/MiniGameStage.jsx';
+import { ConfettiBurst } from '../components/ConfettiBurst.jsx';
 
 export function CordeScreen() {
   const { state, actions } = useMalulo();
@@ -62,6 +63,7 @@ export function CordeScreen() {
 
   return (
     <Screen label="Élastique et Corde à sauter MBOKA PLAY">
+      <ConfettiBurst active={snap.won} />
       <KubaStrip />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
         <button

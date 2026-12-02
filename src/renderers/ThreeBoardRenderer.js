@@ -109,6 +109,7 @@ export class ThreeBoardRenderer {
     this.shakeTimer = 0;
     this.shakeIntensity = 0;
     this.cheerTimer = 0;
+    this.disappointTimer = 0;
     this.errorFlashCellId = null;
     this.errorFlashTimer = 0;
 
@@ -214,6 +215,19 @@ export class ThreeBoardRenderer {
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
     hair.position.set(0, 0.87, -0.015);
     this.avatarGroup.add(hair);
+
+    // Coiffure dynamique (Afro / Puffs) synchronisée avec le profil
+    this.afroMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.19, 1), hairMat);
+    this.afroMesh.position.set(0, 0.9, -0.025);
+    this.afroMesh.scale.set(1, 0.85, 1);
+    this.afroMesh.visible = false;
+    this.puffL = new THREE.Mesh(new THREE.IcosahedronGeometry(0.072, 1), hairMat);
+    this.puffL.position.set(-0.12, 0.96, -0.015);
+    this.puffR = new THREE.Mesh(new THREE.IcosahedronGeometry(0.072, 1), hairMat);
+    this.puffR.position.set(0.12, 0.96, -0.015);
+    this.puffL.visible = false;
+    this.puffR.visible = false;
+    this.avatarGroup.add(this.afroMesh, this.puffL, this.puffR);
 
     // Legs (pivoted at hip)
     this.leftLeg = new THREE.Group();
@@ -554,11 +568,13 @@ export class ThreeBoardRenderer {
   flashErrorCell(cellId) {
     this.errorFlashCellId = cellId;
     this.errorFlashTimer = 0.55;
+    this.disappointTimer = 1.4;
   }
 
   updateEffects(dt) {
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     if (this.cheerTimer > 0) this.cheerTimer = Math.max(0, this.cheerTimer - dt);
+    if (this.disappointTimer > 0) this.disappointTimer = Math.max(0, this.disappointTimer - dt);
     if (this.errorFlashTimer > 0) {
       this.errorFlashTimer = Math.max(0, this.errorFlashTimer - dt);
       if (this.errorFlashTimer === 0) this.errorFlashCellId = null;
@@ -637,10 +653,12 @@ export class ThreeBoardRenderer {
       }
     }
 
-    // Update Stone
+    // Update Stone (avec léger rebond en mouvement)
     this.stoneMesh.visible = engine.pebble.status !== 'pickedUp';
     this.stoneMat.color.set(visualCfg.pebbleColor || '#dcd0be');
-    this.stoneMesh.position.set(engine.pebble.x - cx0, 0.06, engine.pebble.y - cy0);
+    const stoneSpd = Math.hypot(engine.pebble.vx || 0, engine.pebble.vy || 0);
+    const stoneBounceY = engine.pebble.moving ? 0.06 + Math.abs(Math.sin(nowSec * 18)) * Math.min(0.18, stoneSpd * 0.025) : 0.06;
+    this.stoneMesh.position.set(engine.pebble.x - cx0, stoneBounceY, engine.pebble.y - cy0);
     this.stoneMesh.rotation.y = engine.pebble.rot;
 
     // Update Aim Arrow & Coach Guide
@@ -685,7 +703,15 @@ export class ThreeBoardRenderer {
       this.jerseyMat.color.set(player.color || '#1d64d8');
       this.bottomMat.color.set(player.outfit === 'school' ? '#137a63' : player.outfit === 'wax' ? '#9d3b12' : '#1e293b');
       this.shoeMat.color.set(player.barefoot ? '#6b3a22' : '#1f2937');
+      this.afroMesh.visible = player.hairStyle === 'afro';
+      const isPuffs = player.hairStyle === 'puffs' || player.hairStyle === 'braids';
+      this.puffL.visible = isPuffs;
+      this.puffR.visible = isPuffs;
     }
+    const bal = av.balance ?? 1;
+    const armTilt = av.onOneFoot && bal < 0.7 ? 0.95 + Math.sin(nowSec * 12) * 0.35 : 0.42;
+    this.leftArm.rotation.z = armTilt;
+    this.rightArm.rotation.z = -armTilt;
     let hopY = 0;
     if (av.hopping) {
       const airT = Math.max(0, Math.min(1, (av.hopT - 0.12) / 0.76));
@@ -713,10 +739,11 @@ export class ThreeBoardRenderer {
       this.rightLeg.rotation.set(0, 0, 0);
     }
 
-    // Animate 3D Spectators : applaudissent/célèbrent uniquement quand le moteur déclenche triggerCheer()
+    // Animate 3D Spectators : applaudissent/célèbrent sur victoire, mains sur la tête sur faute
     const cheering = this.cheerTimer > 0;
+    const disapp = this.disappointTimer > 0;
     for (const sp of this.spectators) {
-      const mode = cheering ? (sp.adult ? 'clap' : 'cheer') : 'idle';
+      const mode = cheering ? (sp.adult ? 'clap' : 'cheer') : disapp ? 'disappointed' : 'idle';
       animatePerson(sp.rig, mode, nowSec, sp.phase);
     }
 

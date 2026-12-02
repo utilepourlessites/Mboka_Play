@@ -54,6 +54,45 @@ export class CourtyardKit {
     return m;
   }
 
+  /** Texture de pagne Wax / Kuba procédurale (motifs géométriques africains). */
+  waxTexture(baseHex = 0x009543, accentHex = '#fbde4a') {
+    const key = `wax_${baseHex}_${accentHex}`;
+    if (!this._waxCache) this._waxCache = new Map();
+    if (this._waxCache.has(key)) return this._waxCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const base = `#${new THREE.Color(baseHex).getHexString()}`;
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 4;
+    for (let y = 0; y < 128; y += 32) {
+      for (let x = 0; x < 128; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x + 16, y + 4);
+        ctx.lineTo(x + 28, y + 16);
+        ctx.lineTo(x + 16, y + 28);
+        ctx.lineTo(x + 4, y + 16);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 251, 244, 0.35)';
+        ctx.beginPath();
+        ctx.arc(x + 16, y + 16, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+    this.textures.push(tex);
+    this._waxCache.set(key, tex);
+    return tex;
+  }
+
   /** Texture de tôle ondulée (bandes claires/sombres). */
   corrugatedTexture() {
     if (this._corrugated) return this._corrugated;
@@ -373,14 +412,19 @@ export class CourtyardKit {
     dress = false,
     adult = false,
     headwrap = null,
+    wax = false,
   } = {}) {
     const group = new THREE.Group();
     const body = new THREE.Group();
     group.add(body);
 
     const skinMat = this.mat(skin, { roughness: 0.62 });
-    const shirtMat = this.mat(shirt, { roughness: 0.7 });
-    const bottomMat = this.mat(bottom, { roughness: 0.72 });
+    const shirtMat = wax
+      ? this.mat(0xffffff, { roughness: 0.72, map: this.waxTexture(shirt) })
+      : this.mat(shirt, { roughness: 0.7 });
+    const bottomMat = wax || dress
+      ? this.mat(0xffffff, { roughness: 0.72, map: this.waxTexture(bottom) })
+      : this.mat(bottom, { roughness: 0.72 });
     const hairMat = this.mat(0x15100c, { roughness: 0.95 });
 
     const legLen = adult ? 0.46 : 0.3;
@@ -456,6 +500,12 @@ export class CourtyardKit {
     smile.position.set(0, -0.04, 0.132);
     smile.rotation.set(0.25, 0, Math.PI);
     head.add(smile);
+    const browGeo = this.geo(new THREE.BoxGeometry(0.042, 0.01, 0.012));
+    for (const bx of [-0.05, 0.05]) {
+      const brow = new THREE.Mesh(browGeo, hairMat);
+      brow.position.set(bx, 0.068, 0.134);
+      head.add(brow);
+    }
     for (const ox of [-0.148, 0.148]) {
       const ear = this.mesh(new THREE.SphereGeometry(0.03, 6, 6), skinMat, { cast: false });
       ear.position.set(ox, 0, 0);
@@ -587,6 +637,19 @@ export function animatePerson(rig, mode, t, phase = 0) {
       lArm.rotation.x = -s * 0.45;
       rArm.rotation.x = s * 0.45;
       body.position.y = Math.abs(s) * 0.03;
+      break;
+    }
+    case 'wobble': {
+      const w = Math.sin(tt * 10);
+      body.rotation.z = w * 0.14;
+      lArm.rotation.set(0, 0, -1.2 + w * 0.45);
+      rArm.rotation.set(0, 0, 1.2 + w * 0.45);
+      break;
+    }
+    case 'disappointed': {
+      lArm.rotation.set(-0.4, 0, -2.15);
+      rArm.rotation.set(-0.4, 0, 2.15);
+      head.rotation.x = 0.25 + Math.sin(tt * 4) * 0.06;
       break;
     }
     case 'idle':

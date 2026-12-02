@@ -230,6 +230,7 @@ export function MiniGameStage({
           bottom: 0x1e293b,
           hair: profile.hairStyle || 'afro',
           dress: profile.outfit === 'wax',
+          wax: profile.outfit === 'wax',
         });
         const p2 = kit.person({
           skin: SKIN_TONES[2],
@@ -237,27 +238,48 @@ export function MiniGameStage({
           bottom: 0xfbde4a,
           hair: 'puffs',
           dress: true,
+          wax: true,
         });
         scene.add(p1.group, p2.group);
 
         let ropeMesh = null;
         if (gameId === 'awale') {
-          const bench = kit.bench(1.7);
+          const bench = kit.bench(1.9);
           bench.position.set(0, 0, 0);
-          const board = kit.mesh(new THREE.BoxGeometry(1.15, 0.1, 0.46), kit.mat(0x753c18, { roughness: 0.7 }));
+          const board = kit.mesh(new THREE.BoxGeometry(1.42, 0.1, 0.5), kit.mat(0x753c18, { roughness: 0.7 }));
           board.position.set(0, 0.48, 0);
           const pitMat = kit.mat(0x3d1f0d, { roughness: 0.9 });
+          // Greniers latéraux (gauche et droite)
+          for (const gx of [-0.61, 0.61]) {
+            const store = kit.mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.025, 12), pitMat, { cast: false });
+            store.scale.set(0.85, 1, 1.8);
+            store.position.set(gx, 0.53, 0);
+            scene.add(store);
+          }
+          const seedMat = kit.mat(0xe6d5bc, { roughness: 0.45 });
+          const seedGeo = kit.geo(new THREE.SphereGeometry(0.02, 6, 6));
+          const pits = stateRef.current?.pits || new Array(12).fill(4);
           for (let r = 0; r < 2; r++) {
             for (let c = 0; c < 6; c++) {
-              const pit = kit.mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.02, 10), pitMat, { cast: false });
-              pit.position.set(-0.44 + c * 0.175, 0.53, r === 0 ? -0.11 : 0.11);
+              const px = -0.42 + c * 0.168;
+              const pz = r === 0 ? -0.12 : 0.12;
+              const pit = kit.mesh(new THREE.CylinderGeometry(0.064, 0.055, 0.02, 10), pitMat, { cast: false });
+              pit.position.set(px, 0.53, pz);
               scene.add(pit);
+              const idx = r === 0 ? 11 - c : c;
+              const nSeeds = Math.min(8, pits[idx] ?? 4);
+              for (let s = 0; s < nSeeds; s++) {
+                const seed = new THREE.Mesh(seedGeo, seedMat);
+                const a = (s / Math.max(1, nSeeds)) * Math.PI * 2;
+                seed.position.set(px + Math.cos(a) * 0.026, 0.545 + Math.floor(s / 5) * 0.02, pz + Math.sin(a) * 0.026);
+                scene.add(seed);
+              }
             }
           }
           scene.add(bench, board);
-          p1.group.position.set(0, 0, 0.78);
+          p1.group.position.set(0, 0, 0.8);
           p1.group.lookAt(0, 0, 0);
-          p2.group.position.set(0, 0, -0.78);
+          p2.group.position.set(0, 0, -0.8);
           p2.group.lookAt(0, 0, 0);
         } else if (gameId === 'nzango') {
           const line = kit.mesh(new THREE.BoxGeometry(0.05, 0.012, 2.2), kit.mat(0xfbde4a), { cast: false });

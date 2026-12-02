@@ -4,6 +4,7 @@ import { NzangoEngine } from '../engine/NzangoEngine.js';
 import { SoundFX } from '../services/SoundFX.js';
 import { KubaStrip, Screen } from '../components/ui/Primitives.jsx';
 import { MiniGameStage } from '../components/MiniGameStage.jsx';
+import { ConfettiBurst } from '../components/ConfettiBurst.jsx';
 
 export function NzangoScreen() {
   const { state, actions } = useMalulo();
@@ -37,7 +38,7 @@ export function NzangoScreen() {
     if (!res.ok) return;
     if (res.finished) SoundFX.win();
     else if (res.matched) SoundFX.success();
-    else SoundFX.hop();
+    else SoundFX.nzangoClap();
     setP1Pick(null);
     setTick((n) => n + 1);
   };
@@ -59,6 +60,7 @@ export function NzangoScreen() {
 
   return (
     <Screen label="Nzango MBOKA PLAY">
+      <ConfettiBurst active={!engine.active && engine.winner === 0} />
       <KubaStrip />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
         <button
